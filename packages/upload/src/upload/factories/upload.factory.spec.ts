@@ -1,8 +1,9 @@
+import { vi } from 'vitest';
 import { UploadServiceFactory } from './upload.factory';
 import { ConfigService } from '@nestjs/config';
 import { CloudinaryInstance } from '../config/cloudinary';
 
-jest.mock('../config/cloudinary', () => ({
+vi.mock('../config/cloudinary', () => ({
   CloudinaryInstance: {
     getInstance: jest.fn().mockReturnValue({ api_key: 'mock-key' }),
   },

@@ -1,8 +1,9 @@
+import { vi } from 'vitest';
 import { LocalDeleteStrategy } from './local-delete.strategy';
 import * as fs from 'fs';
 
 
-jest.mock('fs');
+vi.mock('fs');
 
 describe('LocalDeleteStrategy', () => {
   let strategy: LocalDeleteStrategy;

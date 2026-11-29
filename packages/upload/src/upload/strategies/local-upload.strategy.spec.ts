@@ -1,9 +1,10 @@
+import { vi } from 'vitest';
 import { LocalUploadStrategy } from './local-upload.strategy';
 import * as fs from 'fs';
 
 import { Readable } from 'stream';
 
-jest.mock('fs');
+vi.mock('fs');
 
 describe('LocalUploadStrategy', () => {
   let strategy: LocalUploadStrategy;

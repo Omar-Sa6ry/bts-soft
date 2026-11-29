@@ -1,4 +1,55 @@
 import { Test, TestingModule } from "@nestjs/testing";
+import { vi } from "vitest";
+
+vi.mock("@nestjs/bullmq", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@nestjs/bullmq")>();
+  return {
+    ...actual,
+    BullModule: {
+      ...actual.BullModule,
+      registerQueue: vi.fn().mockReturnValue({
+        module: class MockBullQueueModule {},
+        providers: [
+          {
+            provide: actual.getQueueToken("upload-queue"),
+            useValue: {
+              add: vi.fn().mockResolvedValue({ id: "mock-job-id" }),
+              on: vi.fn(),
+              close: vi.fn().mockResolvedValue(undefined),
+            },
+          },
+        ],
+        exports: [actual.getQueueToken("upload-queue")],
+      }),
+    },
+    BullExplorer: class MockBullExplorer {
+      explore() {}
+      register() {}
+    },
+    BullRegistrar: class MockBullRegistrar {
+      onModuleInit() {}
+      register() {}
+    },
+  };
+});
+
+vi.mock("bullmq", () => {
+  return {
+    Queue: vi.fn().mockImplementation(() => ({
+      add: vi.fn().mockResolvedValue({ id: "mock-job-id" }),
+      on: vi.fn(),
+      close: vi.fn().mockResolvedValue(undefined),
+    })),
+    Worker: vi.fn().mockImplementation(() => ({
+      on: vi.fn(),
+      close: vi.fn().mockResolvedValue(undefined),
+    })),
+    QueueEvents: vi.fn().mockImplementation(() => ({
+      on: vi.fn(),
+      close: vi.fn().mockResolvedValue(undefined),
+    })),
+  };
+});
 import {
   INestApplication,
   Controller,
@@ -24,23 +75,6 @@ import * as path from "path";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { Readable } from "stream";
 
-jest.mock("bullmq", () => {
-  return {
-    Queue: jest.fn().mockImplementation(() => ({
-      add: jest.fn().mockResolvedValue({ id: "mock-job-id" }),
-      on: jest.fn(),
-      close: jest.fn().mockResolvedValue(undefined),
-    })),
-    Worker: jest.fn().mockImplementation(() => ({
-      on: jest.fn(),
-      close: jest.fn().mockResolvedValue(undefined),
-    })),
-    QueueEvents: jest.fn().mockImplementation(() => ({
-      on: jest.fn(),
-      close: jest.fn().mockResolvedValue(undefined),
-    })),
-  };
-});
 
 @Controller("upload-test")
 class TestController {
@@ -474,28 +508,34 @@ describe("UploadModule (e2e) - 100% Comprehensive Suite", () => {
       expect(updatedJob?.result?.url).toBe("https://cloudinary.com/sample.png");
     });
 
-    it("should serve SSE progress updates", (done: any) => {
+    it("should serve SSE progress updates", async () => {
       const jobService = app.get(UploadJobService);
-      jobService
-        .createJob("sse-test.png", 100, UploadType.IMAGE)
-        .then((job) => {
-          const http = require("http");
-          const port = app.getHttpServer().address().port;
-          const req = http.get(
-            `http://localhost:${port}/upload/jobs/${job.jobId}/stream`,
-            (res: any) => {
+      const job = await jobService.createJob("sse-test.png", 100, UploadType.IMAGE);
+
+      await new Promise<void>((resolve, reject) => {
+        const http = require("http");
+        const port = app.getHttpServer().address().port;
+        const req = http.get(
+          `http://localhost:${port}/upload/jobs/${job.jobId}/stream`,
+          (res: any) => {
+            try {
               expect(res.statusCode).toBe(200);
               expect(res.headers["content-type"]).toContain(
                 "text/event-stream",
               );
-              req.destroy(); // Destroy socket without throwing unhandled exceptions
-              done();
-            },
-          );
-          req.on("error", () => {
-            // Ignore socket hang up
-          });
+              req.destroy();
+              resolve();
+            } catch (err) {
+              req.destroy();
+              reject(err);
+            }
+          },
+        );
+        req.on("error", () => {
+          // Ignore socket hang up on destroy
+          resolve();
         });
+      });
     });
 
     it("should rate limit chunk uploads if capacity is exceeded", async () => {

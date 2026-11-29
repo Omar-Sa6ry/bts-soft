@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UploadService } from './upload.service';
 import { ConfigService } from '@nestjs/config';
@@ -10,7 +11,7 @@ import { CdnService } from './services/cdn.service';
 import { UploadQueueService } from './services/upload-queue.service';
 import { Readable } from 'stream';
 
-jest.mock('./factories/upload.factory');
+vi.mock('./factories/upload.factory');
 
 describe('UploadService', () => {
   let service: UploadService;

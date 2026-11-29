@@ -1,16 +1,17 @@
+import { vi } from 'vitest';
 import { UploadProcessor } from './upload.processor';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
 
-jest.mock('fs', () => {
-  const original = jest.requireActual('fs');
+vi.mock('fs', async () => {
+  const original = await vi.importActual<typeof import('fs')>('fs');
   return {
     ...original,
-    createReadStream: jest.fn().mockReturnValue({}),
-    existsSync: jest.fn().mockReturnValue(true),
+    createReadStream: vi.fn().mockReturnValue({}),
+    existsSync: vi.fn().mockReturnValue(true),
     promises: {
       ...original.promises,
-      unlink: jest.fn().mockResolvedValue(undefined),
+      unlink: vi.fn().mockResolvedValue(undefined),
     },
   };
 });

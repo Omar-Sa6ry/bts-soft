@@ -1,7 +1,8 @@
+import { vi } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UploadNotificationController } from './upload-notification.controller';
 import { UploadJobService } from '../services/upload-job.service';
-import { take } from 'rxjs/operators';
+import { take, firstValueFrom } from 'rxjs';
 
 describe('UploadNotificationController', () => {
   let controller: UploadNotificationController;
@@ -9,8 +10,8 @@ describe('UploadNotificationController', () => {
 
   beforeEach(async () => {
     jobService = {
-      addObserver: jest.fn(),
-      getJob: jest.fn(),
+      addObserver: vi.fn(),
+      getJob: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -30,20 +31,18 @@ describe('UploadNotificationController', () => {
     expect(jobService.addObserver).toHaveBeenCalledWith(controller);
   });
 
-  it('should pipe progress events to stream', (done) => {
-    controller.streamJobProgress('job_stream_123')
-      .pipe(take(1))
-      .subscribe({
-        next: (event) => {
-          expect(event.data).toEqual({
-            type: 'progress',
-            progress: 45,
-          });
-          done();
-        },
-      });
+  it('should pipe progress events to stream', async () => {
+    const eventPromise = firstValueFrom(
+      controller.streamJobProgress('job_stream_123').pipe(take(1)),
+    );
 
     // Simulate event trigger
     controller.onJobProgress('job_stream_123', 45);
+
+    const event = await eventPromise;
+    expect(event.data).toEqual({
+      type: 'progress',
+      progress: 45,
+    });
   });
 });
