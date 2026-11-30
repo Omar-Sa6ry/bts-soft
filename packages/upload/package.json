@@ -1,6 +1,6 @@
 ﻿{
   "name": "@bts-soft/upload",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "description": "Upload package for NestJS + GraphQL using Cloudinary with Strategy + Command + Observer patterns.",
   "author": "Omar Sabry",
   "license": "MIT",
