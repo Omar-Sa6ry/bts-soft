@@ -1,7 +1,9 @@
 import { Injectable, Inject, Logger } from "@nestjs/common";
-import { CACHE_MANAGER } from "@nestjs/cache-manager";
 import { Cache } from "cache-manager";
 import { RedisClientType } from "redis";
+
+// Same value as @nestjs/cache-manager's CACHE_MANAGER constant — see core.service.ts.
+const CACHE_MANAGER = "CACHE_MANAGER";
 
 @Injectable()
 export class NumberRedisService {

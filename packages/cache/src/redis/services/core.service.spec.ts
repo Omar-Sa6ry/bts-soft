@@ -2,7 +2,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { CACHE_MANAGER } from "@nestjs/cache-manager";
 import { CoreRedisService } from "./core.service";
 import { Logger } from "@nestjs/common";
-import * as RedisMock from "ioredis-mock";
+import RedisMock from 'ioredis-mock';
 
 describe("CoreRedisService", () => {
   let service: CoreRedisService;

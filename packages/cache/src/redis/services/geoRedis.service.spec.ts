@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GeoRedisService } from './geoRedis.service';
-import * as RedisMock from 'ioredis-mock';
+import RedisMock from 'ioredis-mock';
 
 describe('GeoRedisService', () => {
   let service: GeoRedisService;

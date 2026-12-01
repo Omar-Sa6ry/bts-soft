@@ -1,10 +1,9 @@
 import { Module } from "@nestjs/common";
-import { CacheModule } from "@nestjs/cache-manager";
-import { RedisConfigService } from "./config/redisConfig.service";
 import { RedisService } from "./fascade/redis.service";
 import { RedisServiceProvider } from "./provider/redisService.provider";
 import { createRedisClient } from "./factory/redisClient.factory";
 import { RedisHealth } from "./health/redis.health";
+import { RedisConfigService } from "./config/redisConfig.service";
 import { CoreRedisService } from "./services/core.service";
 import { StringRedisService } from "./services/stringRedis.service";
 import { NumberRedisService } from "./services/numberRedis.service";
@@ -27,18 +26,16 @@ import { BitmapRedisService } from "./services/bitmapRedis.service";
  *
  * This module integrates Redis into your NestJS application.
  * It sets up:
- *  - A cache manager using `cache-manager-ioredis`.
  *  - A shared Redis client.
  *  - Health checking for Redis connection.
  *  - Providers for dependency injection.
+ *  - RedisConfigService: CacheOptionsFactory for CacheModule.registerAsync
+ *    (Redis-backed `stores` on @nestjs/cache-manager@3/v12, legacy `store` on v2).
+ *  - CACHE_MANAGER shim backed by REDIS_CLIENT (node-redis v4)
+ *    to replace the broken @nestjs/cache-manager@2 with Nest 12.
  */
 @Module({
-  imports: [
-    // Registers the cache manager asynchronously using our custom configuration
-    CacheModule.registerAsync({
-      useClass: RedisConfigService,
-    }),
-  ],
+  imports: [],
   providers: [
     // Provides a singleton Redis client connection
     {
@@ -49,6 +46,39 @@ import { BitmapRedisService } from "./services/bitmapRedis.service";
     RedisHealth,
     // Factory-based service provider (implements interface)
     RedisServiceProvider,
+    // Options factory for CacheModule.registerAsync (needs REDIS_CLIENT above)
+    RedisConfigService,
+
+    // CACHE_MANAGER shim — minimal cache-manager v5 compatible interface
+    // backed by the native Redis client (node-redis v4).
+    // Replaces broken @nestjs/cache-manager@2 CacheModule.registerAsync
+    // which calls async loadPackage() without await on Nest 12.
+    {
+      provide: "CACHE_MANAGER",
+      useFactory: (redisClient: any) => ({
+        async get(key: string) {
+          const val = await redisClient.get(key);
+          if (val === null || val === undefined) return undefined;
+          try {
+            return JSON.parse(val);
+          } catch {
+            return val;
+          }
+        },
+        async set(key: string, value: unknown, ttl?: number) {
+          const str = typeof value === "string" ? value : JSON.stringify(value);
+          if (ttl) {
+            await redisClient.set(key, str, { PX: ttl * 1000 });
+          } else {
+            await redisClient.set(key, str);
+          }
+        },
+        async del(key: string) {
+          await redisClient.del(key);
+        },
+      }),
+      inject: ["REDIS_CLIENT"],
+    },
 
     // Services
     RedisService,
@@ -69,6 +99,6 @@ import { BitmapRedisService } from "./services/bitmapRedis.service";
     BitmapRedisService,
   ],
   // Expose these providers for other modules to use
-  exports: [RedisService, RedisServiceProvider],
+  exports: ["REDIS_CLIENT", RedisService, RedisServiceProvider, RedisConfigService],
 })
 export class RedisModule {}

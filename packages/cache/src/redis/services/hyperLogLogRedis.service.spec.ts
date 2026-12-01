@@ -1,6 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { HyperLogLogRedisService } from "./hyperLogLogRedis.service";
-import * as RedisMock from "ioredis-mock";
+import RedisMock from 'ioredis-mock';
 
 describe("HyperLogLogRedisService", () => {
   let service: HyperLogLogRedisService;

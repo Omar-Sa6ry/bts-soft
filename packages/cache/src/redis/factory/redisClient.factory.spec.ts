@@ -1,8 +1,9 @@
+import { vi } from 'vitest';
 import { createRedisClient } from './redisClient.factory';
 import * as redis from 'redis';
 import { Logger } from '@nestjs/common';
 
-jest.mock('redis', () => ({
+vi.mock('redis', () => ({
   createClient: jest.fn(),
 }));
 

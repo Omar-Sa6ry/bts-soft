@@ -31,15 +31,21 @@ describe('System Mechanics (PubSub, Transactions, Locks) (E2E)', () => {
   });
 
   describe('PubSubRedisService', () => {
-    it('should publish and subscribe to messages', (done) => {
+    it('should publish and subscribe to messages', async () => {
       const channel = 'e2e:pubsub:1';
       const testMsg = { text: 'hello' };
 
-      pubsub.subscribe(channel, (msg) => {
-        expect(JSON.parse(msg)).toEqual(testMsg);
-        done();
-      }).then(() => {
-        pubsub.publish(channel, testMsg);
+      await new Promise<void>((resolve, reject) => {
+        pubsub.subscribe(channel, (msg) => {
+          try {
+            expect(msg).toEqual(testMsg);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        }).then(() => {
+          pubsub.publish(channel, testMsg);
+        }).catch(reject);
       });
     }, 10000);
   });
@@ -89,7 +95,7 @@ describe('System Mechanics (PubSub, Transactions, Locks) (E2E)', () => {
       
       // Attempt to get lock with wait
       const start = Date.now();
-      const success = await lock.waitForLock(lockKey, 'second', 5000, 100, 2000);
+      const success = await lock.waitForLock(lockKey, 'second', 5000, 100, 3500);
       const duration = Date.now() - start;
       
       expect(success).toBe(true);

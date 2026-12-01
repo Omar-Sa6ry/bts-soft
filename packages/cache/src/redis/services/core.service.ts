@@ -1,7 +1,12 @@
 import { Injectable, Inject, Logger } from "@nestjs/common";
-import { CACHE_MANAGER } from "@nestjs/cache-manager";
 import { Cache } from "cache-manager";
 import { RedisClientType } from "redis";
+
+// Same value as the CACHE_MANAGER constant exported by @nestjs/cache-manager
+// (verified in v2 and v12: export const CACHE_MANAGER = 'CACHE_MANAGER').
+// Duplicated as a literal so this package has NO runtime dependency on
+// @nestjs/cache-manager itself — only its type surface is used elsewhere.
+const CACHE_MANAGER = "CACHE_MANAGER";
 
 @Injectable()
 export class CoreRedisService {

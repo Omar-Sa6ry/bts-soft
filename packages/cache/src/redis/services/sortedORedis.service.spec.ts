@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SortedORedisService } from './sortedORedis.service';
 import { SCORE } from '../constant/redis.constant';
-import * as RedisMock from 'ioredis-mock';
+import RedisMock from 'ioredis-mock';
 
 describe('SortedORedisService', () => {
   let service: SortedORedisService;

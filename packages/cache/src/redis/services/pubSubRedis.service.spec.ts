@@ -1,6 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { PubSubRedisService } from "./pubSubRedis.service";
-import * as RedisMock from "ioredis-mock";
+import RedisMock from 'ioredis-mock';
 
 describe("PubSubRedisService", () => {
   let service: PubSubRedisService;
