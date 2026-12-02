@@ -1,6 +1,6 @@
 {
   "name": "@bts-soft/cache",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "A NestJS Redis cache and utility module providing advanced Redis operations, configuration, and health checks with built-in support for CacheManager and Redis client.",
   "author": "Omar Sabry",
   "license": "MIT",
@@ -18,7 +18,7 @@
     "test": "vitest run src",
     "test:watch": "vitest src",
     "test:cov": "vitest run --coverage src",
-    "test:e2e": "docker-compose -f docker-compose.e2e.yml up -d --wait --wait-timeout 60 && vitest run test --passWithNoTests --fileParallelism=false && docker-compose -f docker-compose.e2e.yml down",
+    "test:e2e": "docker-compose -f docker-compose.e2e.yml up -d --wait --wait-timeout 60 && node -e \"setTimeout(()=>process.exit(0),2000)\" && vitest run test --passWithNoTests --fileParallelism=false && docker-compose -f docker-compose.e2e.yml down",
     "test:e2e:local": "vitest run test --passWithNoTests --fileParallelism=false"
   },
   "keywords": [

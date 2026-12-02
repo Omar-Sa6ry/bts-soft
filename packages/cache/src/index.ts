@@ -4,5 +4,7 @@ export * from "./redis/factory/redisClient.factory";
 export * from "./redis/interface/redis.interface";
 export * from "./redis/provider/redisService.provider";
 export * from "./redis/health/redis.health";
+export * from "./redis/observability/redisObservability.interface";
+export * from "./redis/observability/redisObservability.service";
 export * from "./redis/redis.module";
 export * from "./redis/fascade/redis.service";

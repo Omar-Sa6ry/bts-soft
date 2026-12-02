@@ -1,15 +1,29 @@
-import { Inject, Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
 import { RedisClientType } from 'redis';
+
+export interface RedisHealthStatus {
+  status: 'up' | 'down';
+  latencyMs: number;
+  error?: string;
+}
 
 /**
  * RedisHealth
- * 
+ *
  * This service runs a health check when the module initializes.
  * It verifies the Redis connection using the PING command.
  * If Redis is unreachable, it stops the application.
  */
 @Injectable()
 export class RedisHealth implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(RedisHealth.name);
+
   constructor(
     @Inject('REDIS_CLIENT') private readonly redisClient: RedisClientType,
   ) {}
@@ -17,10 +31,24 @@ export class RedisHealth implements OnModuleInit, OnModuleDestroy {
   async onModuleInit() {
     try {
       await this.redisClient.ping();
-      console.log('Redis connection verified');
+      this.logger.log('Redis connection verified');
     } catch (err) {
-      console.error('Redis health check failed:', err);
+      this.logger.error('Redis health check failed', err instanceof Error ? err.stack : String(err));
       process.exit(1); // Exit if Redis is not available
+    }
+  }
+
+  async check(): Promise<RedisHealthStatus> {
+    const start = Date.now();
+    try {
+      await this.redisClient.ping();
+      return { status: 'up', latencyMs: Date.now() - start };
+    } catch (err) {
+      return {
+        status: 'down',
+        latencyMs: Date.now() - start,
+        error: err instanceof Error ? err.message : String(err),
+      };
     }
   }
 

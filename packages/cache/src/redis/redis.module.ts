@@ -20,6 +20,7 @@ import { LockRedisService } from "./services/lockRedis.service";
 
 import { StreamRedisService } from "./services/streamRedis.service";
 import { BitmapRedisService } from "./services/bitmapRedis.service";
+import { RedisObservabilityService } from "./observability/redisObservability.service";
 
 /**
  * RedisModule
@@ -49,35 +50,66 @@ import { BitmapRedisService } from "./services/bitmapRedis.service";
     // Options factory for CacheModule.registerAsync (needs REDIS_CLIENT above)
     RedisConfigService,
 
+    // Observability (metrics & slow-command / error logging)
+    RedisObservabilityService,
+
     // CACHE_MANAGER shim — minimal cache-manager v5 compatible interface
     // backed by the native Redis client (node-redis v4).
     // Replaces broken @nestjs/cache-manager@2 CacheModule.registerAsync
     // which calls async loadPackage() without await on Nest 12.
     {
       provide: "CACHE_MANAGER",
-      useFactory: (redisClient: any) => ({
+      useFactory: (
+        redisClient: any,
+        observability: RedisObservabilityService,
+      ) => ({
         async get(key: string) {
-          const val = await redisClient.get(key);
-          if (val === null || val === undefined) return undefined;
+          const start = Date.now();
           try {
-            return JSON.parse(val);
-          } catch {
-            return val;
+            const val = await redisClient.get(key);
+            const durationMs = Date.now() - start;
+            if (val === null || val === undefined) {
+              observability.recordMiss(key, durationMs);
+              return undefined;
+            }
+            observability.recordHit(key, durationMs);
+            try {
+              return JSON.parse(val);
+            } catch {
+              return val;
+            }
+          } catch (err) {
+            observability.recordError("GET", err, Date.now() - start);
+            throw err;
           }
         },
         async set(key: string, value: unknown, ttl?: number) {
-          const str = typeof value === "string" ? value : JSON.stringify(value);
-          if (ttl) {
-            await redisClient.set(key, str, { PX: ttl * 1000 });
-          } else {
-            await redisClient.set(key, str);
+          const start = Date.now();
+          try {
+            const str = typeof value === "string" ? value : JSON.stringify(value);
+            if (ttl) {
+              await redisClient.set(key, str, { PX: ttl * 1000 });
+            } else {
+              await redisClient.set(key, str);
+            }
+            observability.recordSet(key, Date.now() - start);
+          } catch (err) {
+            observability.recordError("SET", err, Date.now() - start);
+            throw err;
           }
         },
         async del(key: string) {
-          await redisClient.del(key);
+          const start = Date.now();
+          try {
+            await redisClient.del(key);
+            observability.recordDelete(key, Date.now() - start);
+          } catch (err) {
+            observability.recordError("DEL", err, Date.now() - start);
+            throw err;
+          }
         },
       }),
-      inject: ["REDIS_CLIENT"],
+      inject: ["REDIS_CLIENT", RedisObservabilityService],
     },
 
     // Services
@@ -99,6 +131,13 @@ import { BitmapRedisService } from "./services/bitmapRedis.service";
     BitmapRedisService,
   ],
   // Expose these providers for other modules to use
-  exports: ["REDIS_CLIENT", RedisService, RedisServiceProvider, RedisConfigService],
+  exports: [
+    "REDIS_CLIENT",
+    RedisService,
+    RedisServiceProvider,
+    RedisConfigService,
+    RedisObservabilityService,
+    RedisHealth,
+  ],
 })
 export class RedisModule {}
