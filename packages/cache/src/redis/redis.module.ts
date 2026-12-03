@@ -1,7 +1,14 @@
-import { Module } from "@nestjs/common";
+import { DynamicModule, Module, ModuleMetadata } from "@nestjs/common";
 import { RedisService } from "./fascade/redis.service";
 import { RedisServiceProvider } from "./provider/redisService.provider";
-import { createRedisClient } from "./factory/redisClient.factory";
+import {
+  createRedisClient,
+  RedisClientModuleOptions,
+} from "./factory/redisClient.factory";
+import {
+  REDIS_OBSERVABILITY_OPTIONS,
+  RedisObservabilityOptions,
+} from "./observability/redisObservability.interface";
 import { RedisHealth } from "./health/redis.health";
 import { RedisConfigService } from "./config/redisConfig.service";
 import { CoreRedisService } from "./services/core.service";
@@ -35,6 +42,17 @@ import { RedisObservabilityService } from "./observability/redisObservability.se
  *  - CACHE_MANAGER shim backed by REDIS_CLIENT (node-redis v4)
  *    to replace the broken @nestjs/cache-manager@2 with Nest 12.
  */
+export interface RedisModuleOptions extends RedisClientModuleOptions {
+  observability?: RedisObservabilityOptions;
+}
+
+export interface RedisModuleAsyncOptions extends Pick<ModuleMetadata, "imports"> {
+  useFactory: (
+    ...args: any[]
+  ) => Promise<RedisModuleOptions> | RedisModuleOptions;
+  inject?: any[];
+}
+
 @Module({
   imports: [],
   providers: [
@@ -140,4 +158,52 @@ import { RedisObservabilityService } from "./observability/redisObservability.se
     RedisHealth,
   ],
 })
-export class RedisModule {}
+export class RedisModule {
+  static forRoot(options: RedisModuleOptions = {}): DynamicModule {
+    const { observability, ...clientOptions } = options;
+    return {
+      module: RedisModule,
+      providers: [
+        {
+          provide: "REDIS_CLIENT",
+          useFactory: () => createRedisClient(clientOptions),
+        },
+        ...(observability
+          ? [
+              {
+                provide: REDIS_OBSERVABILITY_OPTIONS,
+                useValue: observability,
+              },
+            ]
+          : []),
+      ],
+    };
+  }
+
+  static forRootAsync(options: RedisModuleAsyncOptions): DynamicModule {
+    const optionsToken = "REDIS_MODULE_OPTIONS";
+    return {
+      module: RedisModule,
+      imports: options.imports ?? [],
+      providers: [
+        {
+          provide: optionsToken,
+          useFactory: options.useFactory,
+          inject: options.inject ?? [],
+        },
+        {
+          provide: "REDIS_CLIENT",
+          useFactory: (modOptions: RedisModuleOptions) =>
+            createRedisClient(modOptions),
+          inject: [optionsToken],
+        },
+        {
+          provide: REDIS_OBSERVABILITY_OPTIONS,
+          useFactory: (modOptions: RedisModuleOptions) =>
+            modOptions?.observability,
+          inject: [optionsToken],
+        },
+      ],
+    };
+  }
+}

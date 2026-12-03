@@ -34,7 +34,6 @@
   "dependencies": {
     "cache-manager": "^5.7.6",
     "cache-manager-ioredis": "^2.1.0",
-    "ioredis": "^5.11.1",
     "redis": "^4.7.1"
   },
   "peerDependencies": {
