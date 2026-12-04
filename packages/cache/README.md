@@ -1,56 +1,106 @@
 # @bts-soft/cache
 
-Production-Grade Redis Infrastructure and Specialized Micro-Service Abstraction for NestJS.
+[![npm version](https://img.shields.io/npm/v/@bts-soft/cache.svg)](https://www.npmjs.com/package/@bts-soft/cache)
+[![npm downloads](https://img.shields.io/npm/dm/@bts-soft/cache.svg)](https://www.npmjs.com/package/@bts-soft/cache)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](https://www.typescriptlang.org/)
+
+A comprehensive, production-ready NestJS Redis cache and utility module providing full coverage of Redis data structures, distributed locking, transactions, Pub/Sub messaging, streams, bitmaps, geospatial indexing, HyperLogLog, health checks, and built-in observability.
+
+Designed for both legacy and modern NestJS applications (`@nestjs/common >= 10.0.0`, including NestJS 10, 11, and 12+), `@bts-soft/cache` provides a unified `RedisService` facade, a `CACHE_MANAGER` shim backed by `node-redis` v4+, and flexible module registration via `RedisModule`, `RedisModule.forRoot()`, and `RedisModule.forRootAsync()`.
 
 ---
 
-## Overview
+## Table of Contents
 
-`@bts-soft/cache` is an enterprise Redis abstraction layer designed specifically for high-throughput, mission-critical NestJS microservices and web applications. Moving beyond standard key-value caching, this package provides a unified **Facade Architecture** backed by 15 specialized domain services. It natively handles automatic JSON serialization, atomic distributed locking via Redlock/Lua scripts, isolated Pub/Sub event streams, robust message queuing via Redis Streams, probabilistic counting, geospatial queries, and atomic pipelines.
+- [Features](#features)
+- [Requirements and Compatibility](#requirements-and-compatibility)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+  - [Default Registration (Environment Variables)](#default-registration-environment-variables)
+  - [Synchronous Registration (`forRoot`)](#synchronous-registration-forroot)
+  - [Asynchronous Registration (`forRootAsync`)](#asynchronous-registration-forrootasync)
+- [Environment Variables](#environment-variables)
+- [Architecture Overview](#architecture-overview)
+- [Using `CACHE_MANAGER`](#using-cache_manager)
+- [Using `RedisConfigService` with `CacheModule`](#using-redisconfigservice-with-cachemodule)
+- [Observability and Metrics](#observability-and-metrics)
+  - [Metrics Snapshot](#metrics-snapshot)
+  - [Observability Hooks and Slow Command Logging](#observability-hooks-and-slow-command-logging)
+- [Health Checks](#health-checks)
+- [API Reference](#api-reference)
+  - [Core Key-Value Operations](#core-key-value-operations)
+  - [String Operations](#string-operations)
+  - [Number Operations](#number-operations)
+  - [Hash Operations](#hash-operations)
+  - [List Operations](#list-operations)
+  - [Set Operations](#set-operations)
+  - [Sorted Set Operations](#sorted-set-operations)
+  - [Geospatial Operations](#geospatial-operations)
+  - [HyperLogLog Operations](#hyperloglog-operations)
+  - [Bitmap Operations](#bitmap-operations)
+  - [Stream Operations](#stream-operations)
+  - [Transactions and Lua Scripting](#transactions-and-lua-scripting)
+  - [Pub/Sub Messaging](#pubsub-messaging)
+  - [Distributed Locking](#distributed-locking)
+  - [Utility Operations](#utility-operations)
+- [Testing](#testing)
+- [License](#license)
 
 ---
 
-## Architecture Highlights
+## Features
 
-* **Unified Facade Pattern**: Developers interface with a single `RedisService` dependency while underlying logic is strictly decoupled across 15 single-responsibility domain services.
-* **Isolated Pub/Sub Messaging**: Uses duplicated client sockets dedicated strictly to subscription listener loops to prevent blocking primary transactional Redis commands.
-* **Redis Streams Support**: Robust integration with Redis Streams and Consumer Groups for building reliable, persistent event-driven architectures.
-* **Redlock Distributed Locking**: Built-in atomic lock acquisition using `NX PX` flags paired with Lua scripts for safe, atomic lock releases and extensions.
-* **Transparent Type Handling & Serialization**: Automates JSON stringification and parsing across all complex data structures including Hashes, Lists, Sets, and Key-Value stores.
-* **Hybrid Core Driver Architecture**: Combines `node-redis v4` for fast command execution with `@nestjs/cache-manager` and `cache-manager-ioredis` for standard framework caching workflows.
-* **Native Health Verification**: Built-in `RedisHealth` component executing `PING` checks during module initialization.
+- **Complete Redis Data Type Support**: Strings, Numbers, Hashes, Lists, Sets, Sorted Sets, Geospatial, HyperLogLog, Bitmaps, and Streams.
+- **Enterprise Patterns**: Distributed locking (`LockRedisService` with `acquireLock`, `releaseLock`, `waitForLock`, `extendLock`), Redis Transactions (`MULTI`/`EXEC`), Lua scripting, and Pub/Sub messaging.
+- **Automatic JSON Serialization**: Transparently serializes objects on write and deserializes JSON on read.
+- **Flexible Configuration**: Supports zero-config environment variable setup as well as `RedisModule.forRoot()` and `RedisModule.forRootAsync()`.
+- **NestJS 10 / 11 / 12+ Compatible**: Includes a `CACHE_MANAGER` shim backed by `REDIS_CLIENT` (`node-redis` v4+) and `RedisConfigService` for `@nestjs/cache-manager`.
+- **Built-in Observability**: `RedisObservabilityService` tracks cache hits, misses, sets, deletes, errors, command counts, average latency, hit rate, slow command warnings, and custom hooks.
+- **Health Checks**: `RedisHealth` verifies connectivity on module initialization and exposes `check()` for readiness/liveness probes.
 
 ---
 
-## System Requirements
+## Requirements and Compatibility
 
-* Node.js >= 20.17.0
-* NestJS >= 11.0.0
-* Redis Server >= 6.2.0 (Compatible with Redis 7.x)
+| Dependency | Supported Versions |
+| --- | --- |
+| Node.js | `>= 20.17.0` |
+| `@nestjs/common` | `>= 10.0.0` (10, 11, 12+) |
+| `@nestjs/core` | `>= 10.0.0` (10, 11, 12+) |
+| `@nestjs/cache-manager` | `>= 2.0.0` (optional peer dependency) |
+| `redis` | `>= 4.7.1` |
+| `cache-manager` | `>= 5.0.0` |
 
 ---
 
 ## Installation
 
+Using npm:
+
 ```bash
 npm install @bts-soft/cache
 ```
 
-### Peer Dependencies
-
-Ensure your NestJS core packages are installed:
+Using pnpm:
 
 ```bash
-npm install @nestjs/common @nestjs/core
+pnpm add @bts-soft/cache
+```
+
+Using yarn:
+
+```bash
+yarn add @bts-soft/cache
 ```
 
 ---
 
-## Configuration & Setup
+## Quick Start
 
-### 1. Register Module in NestJS
+### Default Registration (Environment Variables)
 
-Import `RedisModule` into your root `AppModule` or feature modules:
+Import `RedisModule` directly into your application module. It will automatically read connection settings from environment variables.
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -62,562 +112,404 @@ import { RedisModule } from '@bts-soft/cache';
 export class AppModule {}
 ```
 
-### 2. Environment Variables
+### Synchronous Registration (`forRoot`)
 
-The package automatically reads configuration settings from process environment variables:
-
-| Environment Variable | Description | Default Value | Required |
-| :--- | :--- | :--- | :--- |
-| `REDIS_HOST` | Redis instance hostname or IP address | `localhost` | No |
-| `REDIS_PORT` | Redis instance port number | `6379` | No |
-| `REDIS_PASSWORD` | Security credential / authentication password | `undefined` | No |
-| `REDIS_DB` | Target database index (0-15) | `0` | No |
-| `REDIS_TTL` | Default cache expiry window in seconds | `3600` | No |
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant App as NestJS Application
-    participant Config as RedisConfigService
-    participant Factory as createRedisClient
-    participant Driver as node-redis Client
-    participant Health as RedisHealth
-    participant Server as Redis Server Instance
-
-    App->>Config: Initialize RedisModule
-    Config->>Factory: Resolve REDIS_HOST, REDIS_PORT, REDIS_PASSWORD, REDIS_DB
-    Factory->>Driver: Create Redis Client Instance
-    Driver->>Server: Establish TCP Connection
-    Server-->>Driver: Connection Accepted
-    App->>Health: Execute onModuleInit()
-    Health->>Server: Send PING
-    Server-->>Health: Respond PONG
-    Health-->>App: Module Initialized Successfully
-```
-
----
-
-## Service Domain Architecture
-
-The module exports `RedisService`, which implements `IRedisInterface`. The table below outlines the 15 specialized internal domain services and their responsibilities:
-
-| Domain Service | Responsibility | Key Operations |
-| :--- | :--- | :--- |
-| **CoreRedisService** | Primary K/V cache operations with JSON support and cache-aside | `set`, `setForever`, `get`, `getOrSet`, `del`, `update`, `mSet`, `setNX` |
-| **StringRedisService** | Advanced string manipulation and range queries | `getSet`, `strlen`, `append`, `getRange`, `setRange`, `mGet` |
-| **NumberRedisService** | Atomic numeric increments and decrements | `incr`, `incrBy`, `incrByFloat`, `decr`, `decrBy` |
-| **HashRedisService** | Object-like field-value dictionary storage | `hSet`, `hGet`, `hGetAll`, `hDel`, `hExists`, `hKeys`, `hVals`, `hLen`, `hIncrBy`, `hIncrByFloat`, `hSetNX` |
-| **ListORedisService** | Ordered sequence management, queues, and stacks | `lPush`, `rPush`, `lPop`, `rPop`, `lRange`, `lLen`, `lIndex`, `lInsert`, `lRem`, `lTrim`, `rPopLPush`, `lSet`, `lPos` |
-| **OperationRedisService** | Set theory operations and unique collections | `sAdd`, `sRem`, `sMembers`, `sIsMember`, `sCard`, `sPop`, `sMove`, `sDiff`, `sDiffStore`, `sInter`, `sInterStore`, `sUnion`, `sUnionStore` |
-| **SortedORedisService** | Priority queues and scored real-time rankings | `zAdd`, `zRange`, `zRangeByScore`, `zRevRange`, `zCard`, `zScore`, `zRank`, `zRevRank`, `zIncrBy`, `zRem`, `zRemRangeByRank`, `zRemRangeByScore`, `zCount`, `zUnionStore`, `zInterStore` |
-| **GeoRedisService** | Coordinate tracking and proximity queries | `geoAdd`, `geoPos`, `geoDist`, `geoHash`, `geoRemove` |
-| **HyperLogLogRedisService** | Memory-efficient unique cardinality estimation | `pfAdd`, `pfCount`, `pfMerge`, `pfDebug`, `pfClear` |
-| **LockRedisService** | Distributed concurrency locking and mutexes | `acquireLock`, `releaseLock`, `extendLock`, `isLocked`, `getLockValue`, `waitForLock` |
-| **PubSubRedisService** | Dedicated multi-channel real-time event routing | `publish`, `subscribe`, `pSubscribe`, `unsubscribe`, `pUnsubscribe`, `getSubscriptions`, `getChannels`, `getSubCount`, `createMessageHandler` |
-| **TransactionRedisService** | Multi-command atomic pipelines and OCC transactions | `multiExecute`, `watch`, `unwatch`, `withTransaction`, `discard`, `transactionGetSet` |
-| **StreamRedisService** | Persistent event sourcing and reliable message queuing | `xAdd`, `xRead`, `xGroupCreate`, `xReadGroup`, `xAck`, `xLen` |
-| **BitmapRedisService** | Highly efficient boolean flags and population counting | `setBit`, `getBit`, `bitCount`, `bitOp` |
-| **UtilityRedisService** | Key expiration, non-blocking pattern eviction, and Lua | `exists`, `expire`, `ttl`, `persist`, `pttl`, `delByPattern`, `eval` |
-
----
-
-## Comprehensive API Reference & Usage Code Examples
-
-### 1. Core Key-Value Operations
-
-Inject `RedisService` into your controllers or providers:
+Use `RedisModule.forRoot()` to pass connection and observability options programmatically:
 
 ```typescript
-import { Injectable } from '@nestjs/common';
-import { RedisService } from '@bts-soft/cache';
+import { Module } from '@nestjs/common';
+import { RedisModule } from '@bts-soft/cache';
 
-@Injectable()
-export class UserService {
-  constructor(private readonly redisService: RedisService) {}
-
-  async cacheUserProfile(userId: string, profile: object): Promise<void> {
-    // Store profile with custom TTL of 1800 seconds
-    await this.redisService.set(`user:${userId}`, profile, 1800);
-  }
-
-  async getUserProfile<T>(userId: string): Promise<T | null> {
-    // Automatically parses JSON string back into structured object
-    return await this.redisService.get<T>(`user:${userId}`);
-  }
-
-  async persistSystemConfiguration(config: object): Promise<void> {
-    // Save without TTL expiration
-    await this.redisService.setForever('system:global_config', config);
-  }
-
-  async updateSession(userId: string, data: object): Promise<void> {
-    // Delete existing key and write updated value atomically
-    await this.redisService.update(`session:${userId}`, data, 3600);
-  }
-
-  async batchSetUsers(users: Record<string, any>): Promise<void> {
-    // Atomic multi-set pipeline
-    await this.redisService.mSet({
-      'user:101': { name: 'Alice', role: 'admin' },
-      'user:102': { name: 'Bob', role: 'developer' },
-    });
-  }
-
-  async setUniqueReservation(reservationId: string): Promise<boolean> {
-    // Returns true only if key did not previously exist (Set if Not eXists)
-    return await this.redisService.setNX(`reservation:${reservationId}`, 'claimed', 300);
-  }
-}
-```
-
----
-
-### 2. Distributed Locking & Concurrency Control
-
-Prevent concurrent execution across microservice nodes when processing payments or critical tasks.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant Worker A as Service Instance A
-    participant Worker B as Service Instance B
-    participant Redis as Redis Server
-
-    Worker A->>Redis: acquireLock("lock:order:55", "token-A", 10000)
-    Redis-->>Worker A: Returns "OK" (Lock Acquired)
-    
-    Worker B->>Redis: acquireLock("lock:order:55", "token-B", 10000)
-    Redis-->>Worker B: Returns null (Lock Denied)
-
-    Note over Worker A: Executes Critical Business Logic
-
-    Worker A->>Redis: releaseLock("lock:order:55", "token-A")
-    Note over Redis: Executes Lua Script (Matches Token)
-    Redis-->>Worker A: Returns 1 (Lock Deleted)
-
-    Worker B->>Redis: acquireLock("lock:order:55", "token-B", 10000)
-    Redis-->>Worker B: Returns "OK" (Lock Acquired)
-```
-
-```typescript
-import { Injectable, Logger } from '@nestjs/common';
-import { RedisService } from '@bts-soft/cache';
-import { randomUUID } from 'crypto';
-
-@Injectable()
-export class PaymentProcessingService {
-  private readonly logger = new Logger(PaymentProcessingService.name);
-
-  constructor(private readonly redisService: RedisService) {}
-
-  async processPayment(orderId: string): Promise<void> {
-    const lockKey = `lock:payment:${orderId}`;
-    const ownerToken = randomUUID();
-    const ttlMs = 10000;
-
-    // Acquire lock with 10s expiration
-    const acquired = await this.redisService.acquireLock(lockKey, ownerToken, ttlMs);
-
-    if (!acquired) {
-      this.logger.warn(`Order ${orderId} is currently being processed by another instance.`);
-      return;
-    }
-
-    try {
-      // Execute sensitive processing logic
-      await this.executePaymentGatewayTransaction(orderId);
-    } finally {
-      // Safely release lock using Lua script to verify token ownership
-      await this.redisService.releaseLock(lockKey, ownerToken);
-    }
-  }
-
-  async processWithRetry(taskKey: string): Promise<void> {
-    const lockKey = `lock:task:${taskKey}`;
-    const ownerToken = randomUUID();
-
-    // Poll until lock is acquired or timeout (5 seconds) expires
-    const acquired = await this.redisService.waitForLock(
-      lockKey,
-      ownerToken,
-      10000, // Lock TTL
-      150,   // Retry interval in ms
-      5000,  // Max timeout in ms
-    );
-
-    if (acquired) {
-      try {
-        // Perform processing
-      } finally {
-        await this.redisService.releaseLock(lockKey, ownerToken);
-      }
-    }
-  }
-}
-```
-
----
-
-### 3. Isolated Real-Time Pub/Sub Messaging
-
-Publish events and process messages without blocking primary cache read/write connections.
-
-```mermaid
-graph LR
-    subgraph Publisher Microservice
-        P[Publisher Code] -->|Publish Event| PrimarySocket[Primary Redis Connection]
-    End
-
-    PrimarySocket -->|PUBLISH channel| RedisServer[(Redis Server)]
-
-    subgraph Subscriber Microservice
-        RedisServer -->|Deliver Message| SubSocket[Dedicated Subscriber Socket]
-        SubSocket -->|Parse JSON & Invoke| Callback[Subscriber Handler Callback]
-    End
-```
-
-```typescript
-import { Injectable, OnModuleInit } from '@nestjs/common';
-import { RedisService } from '@bts-soft/cache';
-
-@Injectable()
-export class NotificationService implements OnModuleInit {
-  constructor(private readonly redisService: RedisService) {}
-
-  async onModuleInit() {
-    // Subscribe to specific channel with automatic JSON deserialization
-    await this.redisService.subscribe('order_events', (data: any, channel: string) => {
-      console.log(`Received event on ${channel}:`, data);
-    });
-
-    // Subscribe using wildcard patterns
-    await this.redisService.pSubscribe('user:*', (data: any, channel: string) => {
-      console.log(`Pattern match event on ${channel}:`, data);
-    });
-  }
-
-  async notifyOrderCreated(order: object): Promise<void> {
-    // Publish payload to channel
-    await this.redisService.publish('order_events', {
-      eventId: 'evt_9901',
-      order,
-      timestamp: new Date().toISOString(),
-    });
-  }
-}
-```
-
----
-
-### 4. Hash Dictionary Operations
-
-Store structured, object-level datasets where individual fields need atomic reads and writes.
-
-```typescript
-import { Injectable } from '@nestjs/common';
-import { RedisService } from '@bts-soft/cache';
-
-@Injectable()
-export class SessionManagerService {
-  constructor(private readonly redisService: RedisService) {}
-
-  async storeSessionData(sessionId: string): Promise<void> {
-    const key = `hash:session:${sessionId}`;
-
-    // Set individual fields with JSON stringification
-    await this.redisService.hSet(key, 'ip', '192.168.1.1');
-    await this.redisService.hSet(key, 'metadata', { device: 'mobile', os: 'iOS' });
-
-    // Retrieve specific field with automatic JSON parsing
-    const metadata = await this.redisService.hGet<{ device: string; os: string }>(key, 'metadata');
-
-    // Retrieve all fields parsed into an object
-    const session = await this.redisService.hGetAll(key);
-
-    // Atomically increment numeric hash fields
-    await this.redisService.hIncrBy(key, 'login_count', 1);
-  }
-}
-```
-
----
-
-### 5. Sorted Sets & Real-Time Leaderboards
-
-Maintain ordered sets scored by floating-point numbers for rankings, leaderboards, and priority queues.
-
-```typescript
-import { Injectable } from '@nestjs/common';
-import { RedisService } from '@bts-soft/cache';
-
-@Injectable()
-export class LeaderboardService {
-  private readonly leaderboardKey = 'leaderboard:weekly_scores';
-
-  constructor(private readonly redisService: RedisService) {}
-
-  async recordScore(userId: string, score: number): Promise<void> {
-    await this.redisService.zAdd(this.leaderboardKey, score, userId);
-  }
-
-  async incrementUserScore(userId: string, delta: number): Promise<number> {
-    return await this.redisService.zIncrBy(this.leaderboardKey, delta, userId);
-  }
-
-  async getTopPlayers(limit: number): Promise<string[]> {
-    // Get top N player IDs in descending score order
-    return await this.redisService.zRevRange(this.leaderboardKey, 0, limit - 1);
-  }
-
-  async getUserRank(userId: string): Promise<number | null> {
-    // Zero-based rank (highest score receives rank 0)
-    return await this.redisService.zRevRank(this.leaderboardKey, userId);
-  }
-}
-```
-
----
-
-### 6. Atomic Pipelines & Transactions
-
-Execute grouped Redis commands atomically using optimistic concurrency control (`WATCH` / `MULTI` / `EXEC`).
-
-```typescript
-import { Injectable } from '@nestjs/common';
-import { RedisService } from '@bts-soft/cache';
-
-@Injectable()
-export class InventoryService {
-  constructor(private readonly redisService: RedisService) {}
-
-  async executeBatchInventoryUpdate(): Promise<void> {
-    // Multi-command raw pipeline
-    const results = await this.redisService.multiExecute([
-      ['SET', 'item:1001:stock', '50'],
-      ['SET', 'item:1002:stock', '120'],
-      ['INCRBY', 'item:1001:stock', '-2'],
-    ]);
-  }
-
-  async transferStockWithOptimisticLocking(sourceKey: string, destKey: string, amount: number): Promise<void> {
-    // Execute transaction watching specified keys for concurrency conflict
-    await this.redisService.withTransaction(
-      [sourceKey],
-      (multi) => {
-        multi.incrBy(sourceKey, -amount);
-        multi.incrBy(destKey, amount);
+@Module({
+  imports: [
+    RedisModule.forRoot({
+      host: 'localhost',
+      port: 6379,
+      password: 'secret',
+      db: 0,
+      tls: false,
+      connectTimeout: 5000,
+      maxRetries: 5,
+      observability: {
+        enableLogging: true,
+        slowCommandThresholdMs: 100,
       },
-      5, // Retry up to 5 times on conflict
-    );
+    }),
+  ],
+})
+export class AppModule {}
+```
+
+### Asynchronous Registration (`forRootAsync`)
+
+Use `RedisModule.forRootAsync()` when loading configuration asynchronously (for example, via `@nestjs/config`):
+
+```typescript
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { RedisModule } from '@bts-soft/cache';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot(),
+    RedisModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        host: config.get<string>('REDIS_HOST', 'localhost'),
+        port: config.get<number>('REDIS_PORT', 6379),
+        password: config.get<string>('REDIS_PASSWORD'),
+        db: config.get<number>('REDIS_DB', 0),
+        tls: config.get<boolean>('REDIS_TLS', false),
+        observability: {
+          enableLogging: true,
+          slowCommandThresholdMs: 100,
+        },
+      }),
+    }),
+  ],
+})
+export class AppModule {}
+```
+
+---
+
+## Environment Variables
+
+When using `RedisModule` without `forRoot` / `forRootAsync`, or when omitting fields in options, the following environment variables are used as fallbacks:
+
+| Variable | Description | Default |
+| --- | --- | --- |
+| `REDIS_HOST` | Redis server hostname | `localhost` |
+| `REDIS_PORT` | Redis server port | `6379` |
+| `REDIS_PASSWORD` | Redis authentication password | `undefined` |
+| `REDIS_DB` | Redis database index | `0` |
+| `REDIS_TLS` | Enable TLS (`true` or `false`) | `false` |
+
+---
+
+## Architecture Overview
+
+`RedisModule` provides and exports the following core components:
+
+- **`REDIS_CLIENT`**: Singleton `RedisClientType` instance from `node-redis` created via `createRedisClient`.
+- **`RedisService`**: Main facade implementing `IRedisInterface`, delegating to 15 specialized Redis services.
+- **`RedisServiceProvider`**: Factory-based provider for `IRedisInterface`.
+- **`CACHE_MANAGER`**: Minimal `cache-manager` v5-compatible shim backed by `REDIS_CLIENT` and instrumented with `RedisObservabilityService`.
+- **`RedisConfigService`**: `CacheOptionsFactory` for `@nestjs/cache-manager` `CacheModule.registerAsync`.
+- **`RedisObservabilityService`**: In-memory metrics collector, slow-command logger, error logger, and hook dispatcher.
+- **`RedisHealth`**: Lifecycle health verifier (`OnModuleInit`, `OnModuleDestroy`) and on-demand `check()` probe.
+
+---
+
+## Using `CACHE_MANAGER`
+
+`RedisModule` exports a `CACHE_MANAGER` provider compatible with NestJS caching patterns:
+
+```typescript
+import { Inject, Injectable } from '@nestjs/common';
+
+@Injectable()
+export class UsersService {
+  constructor(@Inject('CACHE_MANAGER') private readonly cacheManager: any) {}
+
+  async getUser(id: string) {
+    const cached = await this.cacheManager.get(`user:${id}`);
+    if (cached) return cached;
+
+    const user = { id, name: 'Alice' };
+    await this.cacheManager.set(`user:${id}`, user, 60); // TTL in seconds
+    return user;
   }
+
+  async invalidateUser(id: string) {
+    await this.cacheManager.del(`user:${id}`);
+  }
+}
+```
+
+Every `get`, `set`, and `del` call through `CACHE_MANAGER` is automatically recorded in `RedisObservabilityService`.
+
+---
+
+## Using `RedisConfigService` with `CacheModule`
+
+If you use `@nestjs/cache-manager` directly with `CacheModule.registerAsync`, you can pass `RedisConfigService`:
+
+```typescript
+import { Module } from '@nestjs/common';
+import { CacheModule } from '@nestjs/cache-manager';
+import { RedisModule, RedisConfigService } from '@bts-soft/cache';
+
+@Module({
+  imports: [
+    RedisModule,
+    CacheModule.registerAsync({
+      imports: [RedisModule],
+      useExisting: RedisConfigService,
+    }),
+  ],
+})
+export class AppModule {}
+```
+
+---
+
+## Observability and Metrics
+
+`RedisObservabilityService` is exported by `RedisModule` and can be injected into any service or controller.
+
+### Metrics Snapshot
+
+```typescript
+import { Controller, Get } from '@nestjs/common';
+import { RedisObservabilityService, RedisMetricsSnapshot } from '@bts-soft/cache';
+
+@Controller('metrics')
+export class MetricsController {
+  constructor(private readonly observability: RedisObservabilityService) {}
+
+  @Get('redis')
+  getRedisMetrics(): RedisMetricsSnapshot {
+    return this.observability.getMetrics();
+  }
+}
+```
+
+`RedisMetricsSnapshot` contains:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `hits` | `number` | Total cache hits |
+| `misses` | `number` | Total cache misses |
+| `sets` | `number` | Total cache set operations |
+| `deletes` | `number` | Total cache delete operations |
+| `errors` | `number` | Total failed operations |
+| `totalCommands` | `number` | Total tracked operations |
+| `totalLatencyMs` | `number` | Cumulative latency in milliseconds |
+| `avgLatencyMs` | `number` | Average operation latency in milliseconds |
+| `hitRate` | `number` | Ratio of `hits / (hits + misses)` between `0` and `1` |
+
+You can reset counters at any time using `observability.resetMetrics()`.
+
+### Observability Hooks and Slow Command Logging
+
+You can attach custom hooks (for Prometheus, OpenTelemetry, Datadog, etc.) and configure slow command thresholds:
+
+```typescript
+RedisModule.forRoot({
+  observability: {
+    enableLogging: true,
+    slowCommandThresholdMs: 50,
+    hooks: {
+      onCacheHit: (key, durationMs) => {},
+      onCacheMiss: (key, durationMs) => {},
+      onCacheSet: (key, durationMs) => {},
+      onCacheDelete: (key, durationMs) => {},
+      onCommandError: (operation, error, durationMs) => {},
+      onSlowCommand: (operation, durationMs, key) => {},
+    },
+  },
+});
+```
+
+---
+
+## Health Checks
+
+`RedisHealth` automatically runs `PING` during `onModuleInit()` using NestJS `Logger`. You can also inject `RedisHealth` to perform on-demand readiness/liveness checks:
+
+```typescript
+import { Controller, Get } from '@nestjs/common';
+import { RedisHealth, RedisHealthStatus } from '@bts-soft/cache';
+
+@Controller('health')
+export class HealthController {
+  constructor(private readonly redisHealth: RedisHealth) {}
+
+  @Get('redis')
+  async checkRedis(): Promise<RedisHealthStatus> {
+    return this.redisHealth.check();
+  }
+}
+```
+
+`check()` returns:
+
+```typescript
+{
+  status: 'up' | 'down',
+  latencyMs: number,
+  error?: string
 }
 ```
 
 ---
 
-### 7. Geospatial Coordinates & Proximity Queries
+## API Reference
 
-Track spatial locations and calculate distance metrics.
+Inject `RedisService` to access all Redis operations through a single facade:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
 import { RedisService } from '@bts-soft/cache';
 
 @Injectable()
-export class LogisticsService {
-  private readonly geoKey = 'drivers:locations';
-
-  constructor(private readonly redisService: RedisService) {}
-
-  async updateDriverLocation(driverId: string, longitude: number, latitude: number): Promise<void> {
-    await this.redisService.geoAdd(this.geoKey, longitude, latitude, driverId);
-  }
-
-  async getDriverDistance(driverA: string, driverB: string): Promise<number> {
-    // Calculate distance in kilometers ('m' | 'km' | 'mi' | 'ft')
-    return await this.redisService.geoDist(this.geoKey, driverA, driverB, 'km');
-  }
-
-  async getDriverPosition(driverId: string): Promise<{ longitude: string; latitude: string }[]> {
-    return await this.redisService.geoPos(this.geoKey, driverId);
-  }
+export class ExampleService {
+  constructor(private readonly redis: RedisService) {}
 }
 ```
+
+### Core Key-Value Operations
+
+- `set(key, value, ttl?)`: Store a string or JSON-serializable value with optional TTL (seconds).
+- `get<T>(key)`: Retrieve and automatically parse JSON values.
+- `del(key)`: Delete a key.
+- `flushAll()`: Clear all keys in the Redis instance.
+- `mSet(entries, ttl?)`: Set multiple key-value pairs.
+- `mGet<T>(keys)`: Retrieve multiple keys at once.
+
+### String Operations
+
+- `setString(key, value, ttl?)`
+- `getString(key)`
+- `append(key, value)`
+- `getRange(key, start, end)`
+- `setRange(key, offset, value)`
+- `strLen(key)`
+
+### Number Operations
+
+- `incr(key)` / `incrBy(key, increment)` / `incrByFloat(key, increment)`
+- `decr(key)` / `decrBy(key, decrement)`
+
+### Hash Operations
+
+- `hSet(key, field, value)` / `hGet<T>(key, field)`
+- `hMSet(key, data)` / `hMGet<T>(key, fields)`
+- `hGetAll<T>(key)`
+- `hDel(key, fields)`
+- `hExists(key, field)`
+- `hKeys(key)` / `hVals<T>(key)` / `hLen(key)`
+- `hIncrBy(key, field, increment)`
+
+### List Operations
+
+- `lPush(key, values)` / `rPush(key, values)`
+- `lPop<T>(key)` / `rPop<T>(key)`
+- `lRange<T>(key, start, stop)`
+- `lLen(key)` / `lTrim(key, start, stop)`
+- `lRem(key, count, value)`
+- `rPopLPush<T>(source, destination)`
+
+### Set Operations
+
+- `sAdd(key, members)` / `sRem(key, members)`
+- `sMembers<T>(key)` / `sIsMember(key, member)`
+- `sCard(key)` / `sPop<T>(key, count?)`
+- `sInter<T>(keys)` / `sUnion<T>(keys)` / `sDiff<T>(keys)`
+
+### Sorted Set Operations
+
+- `zAdd(key, score, member)` / `zRem(key, members)`
+- `zRange<T>(key, start, stop)` / `zRevRange<T>(key, start, stop)`
+- `zRangeByScore<T>(key, min, max)`
+- `zScore(key, member)` / `zRank(key, member)` / `zRevRank(key, member)`
+- `zCard(key)` / `zIncrBy(key, increment, member)`
+
+### Geospatial Operations
+
+- `geoAdd(key, longitude, latitude, member)`
+- `geoPos(key, members)`
+- `geoDist(key, member1, member2, unit?)`
+- `geoSearch(key, from, by, options?)`
+
+### HyperLogLog Operations
+
+- `pfAdd(key, elements)`
+- `pfCount(keys)`
+- `pfMerge(destination, sources)`
+
+### Bitmap Operations
+
+- `setBit(key, offset, value)` / `getBit(key, offset)`
+- `bitCount(key, start?, end?)`
+- `bitOp(operation, destKey, keys)`
+- `bitPos(key, bit, start?, end?)`
+
+### Stream Operations
+
+- `xAdd(key, id, message)`
+- `xRead(streams, options?)`
+- `xRange(key, start, end, count?)`
+- `xLen(key)`
+- `xDel(key, ids)`
+- `xGroupCreate(key, group, id, mkStream?)`
+- `xReadGroup(group, consumer, streams, options?)`
+- `xAck(key, group, ids)`
+
+### Transactions and Lua Scripting
+
+- `multi(commands)`
+- `eval(script, keys, args)`
+
+### Pub/Sub Messaging
+
+- `publish(channel, message)`
+- `subscribe(channel, callback)`
+- `unsubscribe(channel)`
+
+### Distributed Locking
+
+- `acquireLock(key, ttlMs, value?)`
+- `releaseLock(key, value)`
+- `extendLock(key, value, ttlMs)`
+- `waitForLock(key, ttlMs, maxRetries?, retryDelayMs?)`
+
+### Utility Operations
+
+- `exists(key)`
+- `expire(key, seconds)` / `pExpire(key, milliseconds)`
+- `ttl(key)` / `pTtl(key)`
+- `persist(key)`
+- `rename(oldKey, newKey)`
+- `type(key)`
+- `scan(pattern?, count?)`
 
 ---
 
-### 8. HyperLogLog Probabilistic Cardinality
+## Testing
 
-Estimate unique visitor counts using minimal fixed memory footprint (~12 KB).
+### Unit Tests
 
-```typescript
-import { Injectable } from '@nestjs/common';
-import { RedisService } from '@bts-soft/cache';
-
-@Injectable()
-export class AnalyticsService {
-  constructor(private readonly redisService: RedisService) {}
-
-  async trackUniqueVisitor(pageId: string, visitorId: string): Promise<void> {
-    await this.redisService.pfAdd(`hll:page:${pageId}`, visitorId);
-  }
-
-  async getUniqueVisitorCount(pageId: string): Promise<number> {
-    return await this.redisService.pfCount(`hll:page:${pageId}`);
-  }
-
-  async aggregateTotalVisitors(targetKey: string, ...sourceKeys: string[]): Promise<void> {
-    await this.redisService.pfMerge(targetKey, ...sourceKeys);
-  }
-}
-```
-
-### 9. Redis Streams & Consumer Groups
-
-Persistent, append-only logs for reliable event-driven messaging and message queuing.
-
-```typescript
-import { Injectable } from '@nestjs/common';
-import { RedisService } from '@bts-soft/cache';
-
-@Injectable()
-export class EventSourcingService {
-  private readonly streamKey = 'events:orders';
-  private readonly groupName = 'workers:orders';
-
-  constructor(private readonly redisService: RedisService) {}
-
-  async appendOrderEvent(orderData: Record<string, any>): Promise<string> {
-    // Automatically stringifies complex objects inside the message
-    return await this.redisService.xAdd(this.streamKey, orderData);
-  }
-
-  async initializeConsumerGroup(): Promise<void> {
-    try {
-      // Create group starting from latest messages ('$'), creating stream if it doesn't exist
-      await this.redisService.xGroupCreate(this.streamKey, this.groupName, '$', true);
-    } catch (error) {
-      // Ignore BUSYGROUP error if it already exists
-    }
-  }
-
-  async processPendingEvents(workerName: string): Promise<void> {
-    // Read up to 10 new messages for this consumer group, blocking for 5 seconds
-    const result = await this.redisService.xReadGroup(
-      this.groupName,
-      workerName,
-      [{ key: this.streamKey, id: '>' }],
-      10,
-      5000
-    );
-
-    if (result && result[this.streamKey]) {
-      const messages = result[this.streamKey];
-      for (const msg of messages) {
-        // msg.message is automatically parsed back to an object
-        console.log(`Processing event ${msg.id}:`, msg.message);
-        
-        // Acknowledge processing
-        await this.redisService.xAck(this.streamKey, this.groupName, msg.id);
-      }
-    }
-  }
-}
-```
-
----
-
-### 10. Bitmaps
-
-Highly efficient boolean flags and population counting. Ideal for tracking Daily Active Users (DAU), user features, or presence.
-
-```typescript
-import { Injectable } from '@nestjs/common';
-import { RedisService } from '@bts-soft/cache';
-
-@Injectable()
-export class UserActivityService {
-  constructor(private readonly redisService: RedisService) {}
-
-  async recordUserLogin(userId: number, dateStr: string): Promise<void> {
-    const key = \`dau:\${dateStr}\`;
-    // Set the bit corresponding to the user's integer ID to 1
-    await this.redisService.setBit(key, userId, 1);
-  }
-
-  async checkUserLogin(userId: number, dateStr: string): Promise<boolean> {
-    const bit = await this.redisService.getBit(\`dau:\${dateStr}\`, userId);
-    return bit === 1;
-  }
-
-  async getTotalActiveUsers(dateStr: string): Promise<number> {
-    // Count all 1s in the bitmap
-    return await this.redisService.bitCount(\`dau:\${dateStr}\`);
-  }
-
-  async calculateWeeklyActiveUsers(weekStr: string, ...dailyKeys: string[]): Promise<number> {
-    const destKey = \`wau:\${weekStr}\`;
-    // Perform bitwise OR across multiple days to find unique users
-    await this.redisService.bitOp('OR', destKey, ...dailyKeys);
-    return await this.redisService.bitCount(destKey);
-  }
-}
-```
-
----
-
-## Error Handling & Resiliency
-
-All domain services wrap Redis driver execution in structured `try / catch` blocks. When an underlying command fails, details are logged to NestJS `Logger` with context stack traces before rethrowing the exception.
-
-```typescript
-try {
-  await this.redisService.get('invalid:key');
-} catch (error) {
-  // Handles connection timeout, node failure, or Redis protocol errors
-  console.error('Redis operation failed:', error.message);
-}
-```
-
----
-
-## Testing & Verification
-
-The package contains a comprehensive suite of Unit and End-to-End (E2E) integration tests.
-
-### Running Unit Tests
-
-Unit tests execute using `ioredis-mock` without requiring an active Redis server:
+Unit tests use Vitest and `ioredis-mock` and do not require a running Redis server:
 
 ```bash
-npm run test
+npm test
 ```
 
-### Running Coverage Analysis
+Run with coverage:
 
 ```bash
 npm run test:cov
 ```
 
-### Running E2E Integration Tests
+### End-to-End (E2E) Tests
 
-E2E tests verify real socket connections against an active Redis instance running on port `6380` (or configured environment port):
+E2E tests run against a real Redis container via Docker Compose:
 
 ```bash
 npm run test:e2e
+```
+
+If you already have a local Redis instance running on the configured E2E port:
+
+```bash
+npm run test:e2e:local
 ```
 
 ---
 
 ## License
 
-This project is licensed under the **MIT License**.
-
----
-
-## Author
-
-Omar Sabry
-
-* Portfolio: [omarsabry.varcel.app](https://omarsabry.varcel.app/)
-* GitHub: [Omar-Sa6ry](https://github.com/Omar-Sa6ry)
+MIT - Omar Sabry
