@@ -1,13 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as request from 'supertest';
+import request from 'supertest';
 import { TestAppModule } from './test-app.module';
 import { setupInterceptors } from '../../src/interceptors/main.interceptor';
 
 describe('Common Package (e2e)', () => {
   let app: INestApplication;
 
-  jest.setTimeout(60000);
+  vi.setConfig({ testTimeout: 60000 });
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({

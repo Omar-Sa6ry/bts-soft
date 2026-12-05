@@ -64,7 +64,7 @@ describe('SqlInjectionInterceptor', () => {
   });
 
   describe('HTTP Context', () => {
-    it('should allow clean input', (done) => {
+    it('should allow clean input', async () => {
       const context = createMockExecutionContext('http', {
         body: { name: 'John Doe', age: 30 },
         query: { sort: 'desc' },
@@ -73,13 +73,11 @@ describe('SqlInjectionInterceptor', () => {
       
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
 
-      interceptor.intercept(context, next).subscribe({
-        next: (value) => {
-          expect(value).toBe('next handle result');
-          done();
-        },
-        error: (err) => done(err),
+      const value = await new Promise<any>((resolve, reject) => {
+        interceptor.intercept(context, next).subscribe({ next: resolve, error: reject });
       });
+
+      expect(value).toBe('next handle result');
     });
 
     it('should throw BadRequestException for logic bypass injection in body', () => {
@@ -107,7 +105,7 @@ describe('SqlInjectionInterceptor', () => {
   });
 
   describe('GraphQL Context', () => {
-    it('should allow clean input', (done) => {
+    it('should allow clean input', async () => {
       const context = createMockExecutionContext('graphql', {
         input: { title: 'New Post', content: 'This is a clean post.' },
       });
@@ -115,13 +113,11 @@ describe('SqlInjectionInterceptor', () => {
       
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
 
-      interceptor.intercept(context, next).subscribe({
-        next: (value) => {
-          expect(value).toBe('next handle result');
-          done();
-        },
-        error: (err) => done(err),
+      const value = await new Promise<any>((resolve, reject) => {
+        interceptor.intercept(context, next).subscribe({ next: resolve, error: reject });
       });
+
+      expect(value).toBe('next handle result');
     });
 
     it('should throw BadRequestException for stacked queries injection', () => {
@@ -177,7 +173,7 @@ describe('SqlInjectionInterceptor', () => {
       expect(() => interceptor.intercept(context, next)).toThrow(BadRequestException);
     });
 
-    it('should safely ignore inputs that exceed maximum depth limit to prevent stack overflow', (done) => {
+    it('should safely ignore inputs that exceed maximum depth limit to prevent stack overflow', async () => {
       // Create an object 12 levels deep (limit is 10)
       const deepObject: any = {};
       let current = deepObject;
@@ -192,29 +188,25 @@ describe('SqlInjectionInterceptor', () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
 
       // Should NOT throw BadRequestException because the depth limit kicks in
-      interceptor.intercept(context, next).subscribe({
-        next: (value) => {
-          expect(value).toBe('next handle result');
-          done();
-        },
-        error: (err) => done(err),
+      const value = await new Promise<any>((resolve, reject) => {
+        interceptor.intercept(context, next).subscribe({ next: resolve, error: reject });
       });
+
+      expect(value).toBe('next handle result');
     });
     
-    it('should skip very short strings', (done) => {
+    it('should skip very short strings', async () => {
       const context = createMockExecutionContext('http', {
         body: { text: "OR" }, // Short string that might match parts of a pattern but too short
       });
       const next = createMockCallHandler();
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
 
-      interceptor.intercept(context, next).subscribe({
-        next: (value) => {
-          expect(value).toBe('next handle result');
-          done();
-        },
-        error: (err) => done(err),
+      const value = await new Promise<any>((resolve, reject) => {
+        interceptor.intercept(context, next).subscribe({ next: resolve, error: reject });
       });
+
+      expect(value).toBe('next handle result');
     });
   });
 });

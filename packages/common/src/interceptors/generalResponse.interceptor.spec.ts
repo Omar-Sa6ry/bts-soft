@@ -1,8 +1,6 @@
 import { ExecutionContext, CallHandler } from '@nestjs/common';
-import { map, catchError } from 'rxjs/operators';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { GeneralResponseInterceptor } from './generalResponse.interceptor';
-import { ResponseFormatter } from './ResponseFormatter';
 
 describe('GeneralResponseInterceptor', () => {
   let interceptor: GeneralResponseInterceptor<any>;
@@ -28,52 +26,46 @@ describe('GeneralResponseInterceptor', () => {
     expect(interceptor).toBeDefined();
   });
 
-  it('should intercept and format the response', (done) => {
-    interceptor.intercept(executionContext, callHandler).subscribe((result) => {
-      expect(result.success).toBe(true);
-      expect(result.data).toEqual({ id: 1, name: 'Test' });
-      expect(result.message).toBeDefined();
-      done();
+  it('should intercept and format the response', async () => {
+    const result = await new Promise<any>((resolve) => {
+      interceptor.intercept(executionContext, callHandler).subscribe(resolve);
     });
+
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual({ id: 1, name: 'Test' });
+    expect(result.message).toBeDefined();
   });
 
-  it('should handle errors in HTTP context', (done) => {
+  it('should handle errors in HTTP context', async () => {
     const error = new Error('HTTP Error');
-    callHandler.handle = jest.fn().mockReturnValue({
-      pipe: (mapOp: any, catchOp: any) => {
-        // Simple mock of pipe to trigger catchError
-        return throwError(() => error).pipe(mapOp, catchError((err) => {
-          const formatted = ResponseFormatter.formatError(err);
-          return throwError(() => formatted);
-        }));
-      }
-    } as any);
-
-    // Re-mock handle properly with rxjs throwError
     const { throwError } = require('rxjs');
     callHandler.handle = jest.fn().mockReturnValue(throwError(() => error));
 
-    interceptor.intercept(executionContext, callHandler).subscribe({
-      error: (err) => {
-        expect(err.success).toBe(false);
-        expect(err.message).toBe('HTTP Error');
-        done();
-      },
+    const err = await new Promise<any>((resolve, reject) => {
+      interceptor.intercept(executionContext, callHandler).subscribe({
+        next: () => reject(new Error('expected the stream to error')),
+        error: resolve,
+      });
     });
+
+    expect(err.success).toBe(false);
+    expect(err.message).toBe('HTTP Error');
   });
 
-  it('should re-throw errors in GraphQL context', (done) => {
+  it('should re-throw errors in GraphQL context', async () => {
     (executionContext.getType as jest.Mock).mockReturnValue('graphql');
     const error = new Error('GQL Error');
     const { throwError } = require('rxjs');
     callHandler.handle = jest.fn().mockReturnValue(throwError(() => error));
 
-    interceptor.intercept(executionContext, callHandler).subscribe({
-      error: (err) => {
-        expect(err).toBe(error);
-        done();
-      },
+    const err = await new Promise<any>((resolve, reject) => {
+      interceptor.intercept(executionContext, callHandler).subscribe({
+        next: () => reject(new Error('expected the stream to error')),
+        error: resolve,
+      });
     });
+
+    expect(err).toBe(error);
   });
 });
 

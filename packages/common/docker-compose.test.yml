@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: test_password
       POSTGRES_DB: common_test_db
     ports:
-      - "5433:5432" # Use 5433 to avoid conflict
+      - "5435:5432" # Use 5435 to avoid conflict
 
   # MongoDB for Mongoose testing
   common-mongodb-test:
