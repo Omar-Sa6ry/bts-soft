@@ -114,9 +114,24 @@ export function RateLimiter(config: RateLimiterConfig): Type<CanActivate> {
       applyRateLimitHeaders(res, result);
 
       if (!result.allowed) {
+        if (config.onLimitReached) {
+          try {
+            await config.onLimitReached(key, result);
+          } catch (err) {
+            this.logger.warn(`onLimitReached hook failed: ${err instanceof Error ? err.message : String(err)}`);
+          }
+        }
         const message = config.message ?? DEFAULT_MESSAGE;
         const status  = config.statusCode ?? DEFAULT_STATUS;
         throw new HttpException({ message, statusCode: status }, status);
+      }
+
+      if (config.onAllowed) {
+        try {
+          await config.onAllowed(key, result);
+        } catch (err) {
+          this.logger.warn(`onAllowed hook failed: ${err instanceof Error ? err.message : String(err)}`);
+        }
       }
 
       return true;

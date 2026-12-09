@@ -83,6 +83,19 @@ export interface RateLimiterConfig {
    * @default true
    */
   skipIntrospection?: boolean;
+
+  /**
+   * Optional hook invoked when a request exceeds the rate limit.
+   * Useful for custom logging, alerting, or recording metrics without coupling
+   * this package to a specific observability library.
+   */
+  onLimitReached?: (key: string, info: RateLimiterResult) => void | Promise<void>;
+
+  /**
+   * Optional hook invoked when a request is allowed through the rate limiter.
+   * Useful for recording throughput or remaining-quota metrics.
+   */
+  onAllowed?: (key: string, info: RateLimiterResult) => void | Promise<void>;
 }
 
 /**

@@ -209,4 +209,49 @@ describe('Rate Limiter Guard (E2E)', () => {
       expect(res.body.message).toBe('Custom rate limit exceeded.');
     });
   });
+
+  // Observability hooks (onAllowed / onLimitReached)
+  describe('Observability hooks', () => {
+    it('invokes onAllowed and onLimitReached hooks without breaking on hook errors', async () => {
+      const allowedCalls: Array<{ key: string; remaining: number }> = [];
+      const limitReachedCalls: Array<{ key: string; limit: number }> = [];
+
+      @Controller('hooks-test')
+      @UseGuards(
+        RateLimiter({
+          algorithm: RateLimiterAlgorithm.FIXED_WINDOW_COUNTER,
+          limit: 1,
+          windowMs: 5_000,
+          keyExtractor: () => 'hook-user',
+          onAllowed: (key, info) => {
+            allowedCalls.push({ key, remaining: info.remaining });
+          },
+          onLimitReached: (key, info) => {
+            limitReachedCalls.push({ key, limit: info.limit });
+            throw new Error('metrics sink down');
+          },
+        }),
+      )
+      class HooksController {
+        @Get()
+        get() {
+          return { ok: true };
+        }
+      }
+
+      const hookModule = await Test.createTestingModule({
+        controllers: [HooksController],
+      }).compile();
+      const hookApp = hookModule.createNestApplication();
+      await hookApp.init();
+
+      await request(hookApp.getHttpServer()).get('/hooks-test').expect(200);
+      await request(hookApp.getHttpServer()).get('/hooks-test').expect(429);
+
+      expect(allowedCalls).toEqual([{ key: 'hook-user', remaining: 0 }]);
+      expect(limitReachedCalls).toEqual([{ key: 'hook-user', limit: 1 }]);
+
+      await hookApp.close();
+    });
+  });
 });
