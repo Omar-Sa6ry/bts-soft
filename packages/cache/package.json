@@ -1,8 +1,11 @@
 {
   "name": "@bts-soft/cache",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "A NestJS Redis cache and utility module providing advanced Redis operations, configuration, and health checks with built-in support for CacheManager and Redis client.",
-  "author": "Omar Sabry",
+  "author": {
+    "name": "Omar Sabry",
+    "url": "https://omarsabry.vercel.app/"
+  },
   "license": "MIT",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -70,5 +73,14 @@
   "engines": {
     "node": ">=20.17.0",
     "npm": ">=10.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Omar-Sa6ry/bts-soft.git",
+    "directory": "packages/cache"
+  },
+  "homepage": "https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/cache#readme",
+  "bugs": {
+    "url": "https://github.com/Omar-Sa6ry/bts-soft/issues"
   }
 }

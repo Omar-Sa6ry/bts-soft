@@ -1,11 +1,38 @@
 {
   "name": "@bts-soft/core",
-  "version": "3.3.9",
-  "author": "Omar Sabry",
-  "description": "All bts-soft packages - meta-package bundling common, cache, validation, and notifications for NestJS.",
+  "version": "3.4.0",
+  "author": {
+    "name": "Omar Sabry",
+    "url": "https://omarsabry.vercel.app/"
+  },
+  "description": "Unified NestJS meta-package bundling @bts-soft/common, @bts-soft/cache, @bts-soft/validation, and @bts-soft/notifications with pinned compatible versions.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "license": "MIT",
+  "keywords": [
+    "nestjs",
+    "bts-soft",
+    "core",
+    "meta-package",
+    "validation",
+    "cache",
+    "redis",
+    "notifications",
+    "bullmq",
+    "common",
+    "typescript",
+    "graphql",
+    "rest"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Omar-Sa6ry/bts-soft.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/core#readme",
+  "bugs": {
+    "url": "https://github.com/Omar-Sa6ry/bts-soft/issues"
+  },
   "files": [
     "dist",
     "!dist/**/*.spec.*",
