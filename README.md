@@ -1,699 +1,470 @@
-# BTS Soft — NestJS Enterprise Infrastructure Ecosystem
+<p align="center">
+  <img src="./assets/bts-soft-banner.gif" alt="BTS Software — Enterprise NestJS Infrastructure Toolkit" width="100%" />
+</p>
 
-**Author: [Omar Sabry](https://omarsabry.vercel.app/) — Backend Engineer**
+# BTS Software (`bts-soft`) — Enterprise NestJS Toolkit Monorepo
 
+[![npm @bts-soft/core](https://img.shields.io/npm/v/@bts-soft/core?style=flat-square&color=CB3837&logo=npm&label=%40bts-soft%2Fcore)](https://www.npmjs.com/package/@bts-soft/core)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20.17.0-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![NestJS](https://img.shields.io/badge/NestJS-%3E%3D11.0.0-E0234E?style=flat-square&logo=nestjs&logoColor=white)](https://nestjs.com)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![pnpm](https://img.shields.io/badge/pnpm-10.18.1-F69220?style=flat-square&logo=pnpm&logoColor=white)](https://pnpm.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](https://opensource.org/licenses/MIT)
-[![Node](https://img.shields.io/badge/Node->%3D20.17.0-339933?style=flat-square&logo=node.js)](https://nodejs.org)
-[![NestJS](https://img.shields.io/badge/NestJS->%3D11.0.0-E0234E?style=flat-square&logo=nestjs)](https://nestjs.com)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org)
+
+**Author:** Omar Sabry — Backend Software Engineer  
+**Connect:** [Portfolio](https://omarsabry.vercel.app/) | [npm | Profile](https://www.npmjs.com/~omarsabry) | [GitHub](https://github.com/Omar-Sa6ry) | [Omar Sabry | LinkedIn](https://www.linkedin.com/in/engomarsabry/)
 
 ---
 
-## What is BTS Soft?
+## Overview
 
-BTS Soft is a collection of production-grade NestJS infrastructure packages built to eliminate boilerplate across microservices and monoliths. Every package is protocol-agnostic (REST and GraphQL), security-hardened by default, and independently publishable on npm.
+**BTS Software (`bts-soft`)** is a production-grade NestJS monorepo engineered to provide a complete, modular, and resilient backend infrastructure toolkit. It eliminates repetitive boilerplate across microservices and monolithic NestJS applications by offering six cohesive, independently versioned npm packages—including a unified meta-package (`@bts-soft/core`) for one-step installation.
 
-The ecosystem was designed with three guiding principles:
+### Packages in This Monorepo
 
-- **Security by Default** — SQL injection scanning, rate limiting, and response sanitization are active from the moment the application starts. No configuration required.
-- **Protocol Agnosticism** — Validation decorators, response envelopes, and rate limiters work identically on Express REST APIs and Apollo GraphQL servers.
-- **Extensibility Without Coupling** — Storage providers, notification channels, and ID generation strategies are swappable through environment variables and interface implementations, not code changes.
-
----
-
-## Package Registry
-
-| Package | Version | npm | Description |
+| Package | Version | npm | Purpose |
 | :--- | :--- | :--- | :--- |
-| **@bts-soft/core** | ![npm](https://img.shields.io/npm/v/@bts-soft/core?style=flat-square&color=CB3837) | [npm](https://www.npmjs.com/package/@bts-soft/core) | Meta-package bundling all five sub-packages |
-| **@bts-soft/validation** | ![npm](https://img.shields.io/npm/v/@bts-soft/validation?style=flat-square&color=CB3837) | [npm](https://www.npmjs.com/package/@bts-soft/validation) | Composite validation decorators, rate limiters, SQL injection guards |
-| **@bts-soft/cache** | ![npm](https://img.shields.io/npm/v/@bts-soft/cache?style=flat-square&color=CB3837) | [npm](https://www.npmjs.com/package/@bts-soft/cache) | Enterprise Redis abstraction with 15 domain services |
-| **@bts-soft/notifications** | ![npm](https://img.shields.io/npm/v/@bts-soft/notifications?style=flat-square&color=CB3837) | [npm](https://www.npmjs.com/package/@bts-soft/notifications) | Multi-channel queued notification engine |
-| **@bts-soft/upload** | ![npm](https://img.shields.io/npm/v/@bts-soft/upload?style=flat-square&color=CB3837) | [npm](https://www.npmjs.com/package/@bts-soft/upload) | Chunked media uploads with CDN integration |
-| **@bts-soft/common** | ![npm](https://img.shields.io/npm/v/@bts-soft/common?style=flat-square&color=CB3837) | [npm](https://www.npmjs.com/package/@bts-soft/common) | Standard library: interceptors, ORM adapters, infrastructure modules |
+| `@bts-soft/core` | `3.4.0` | [npm](https://www.npmjs.com/package/@bts-soft/core) | Meta-package bundling `common`, `cache`, `validation`, and `notifications` at pinned compatible versions. |
+| `@bts-soft/common` | `1.6.3` | [npm](https://www.npmjs.com/package/@bts-soft/common) | Shared NestJS utilities: ORM-agnostic base entities, REST/GraphQL response formatters, SQL injection protection, logging, throttling, i18n, and resilience. |
+| `@bts-soft/cache` | `1.2.3` | [npm](https://www.npmjs.com/package/@bts-soft/cache) | NestJS Redis abstraction layer with `RedisService` facade, `CacheManager` integration, health checks, and observability. |
+| `@bts-soft/validation` | `1.3.3` | [npm](https://www.npmjs.com/package/@bts-soft/validation) | Composite DTO validation decorators, custom `ValidationPipe`, word transformations, and configurable rate limiting for REST and GraphQL. |
+| `@bts-soft/notifications` | `2.1.9` | [npm](https://www.npmjs.com/package/@bts-soft/notifications) | Multi-channel notification engine powered by BullMQ, supporting 13 channels, circuit breakers, DLQ, outbox relay, deduplication, and i18n templates. |
+| `@bts-soft/upload` | `1.7.2` | [npm](https://www.npmjs.com/package/@bts-soft/upload) | Standalone media & file upload orchestration for REST and GraphQL using Strategy, Command, and Observer patterns with Cloudinary, local storage, chunked uploads, and BullMQ. |
 
 ---
 
-## Repository Structure
+## Table of Contents
 
-```
-packages/
-  core/           @bts-soft/core        Meta-package re-exporting all sub-packages
-  validation/     @bts-soft/validation  Validation decorators and rate limiters
-  cache/          @bts-soft/cache       Redis facade
-  notifications/  @bts-soft/notifications  Notification engine
-  upload/         @bts-soft/upload      Upload orchestration
-  common/         @bts-soft/common      Standard library
-```
-
----
-
-## System Architecture
-
-### How the Packages Relate
-
-```
-                    @bts-soft/core (Meta-Package)
-                            |
-        ┌───────────────────┼───────────────────┐
-        │                   │                   │
-@bts-soft/validation  @bts-soft/notifications  @bts-soft/upload
-Decorators            Queued Multi-Channel      Chunked Upload
-Rate Limiters         Engine                    CDN
-SQLi Guards                │                       │
-        │                  └─────────┐  ┌───────────┘
-        │                            ▼  ▼
-@bts-soft/common              @bts-soft/cache
-Interceptors                  Redis Facade
-ORM Adapters         ◄────── 15 Domain Services
-Infrastructure Modules       (shared by all packages)
-```
-
-The cache package is the shared infrastructure dependency. Notifications use BullMQ queues backed by Redis. Upload uses a Redis Token Bucket for rate limiting and BullMQ for asynchronous chunk merging. The common package uses Redis for distributed locking and idempotency. The validation package uses Redis for distributed rate limiter storage.
-
-### Request Lifecycle
-
-```
-Client ──► CommonThrottlerGuard ──[rate limit exceeded]──► 429 Too Many Requests
-                │
-         [within threshold]
-                │
-                ▼
-        SqlInjectionInterceptor ──[SQLi detected]──► 400 Bad Request
-                │
-          [payload clean]
-                │
-                ▼
-       IdempotencyInterceptor ──[duplicate key in Redis]──► Cached Response
-                │
-          [new request]
-                │
-                ▼
-         NestJS ValidationPipe  (validate + transform DTO)
-                │
-                ▼
-          Controller / Resolver
-                │
-                ▼
-    GeneralResponseInterceptor  (wrap in unified envelope)
-                │
-                ▼
-     Client  ◄── { success, statusCode, data, timeStamp }
-```
+1. [Monorepo Structure and Workspace Management](#monorepo-structure-and-workspace-management)
+2. [System Design and Architecture](#system-design-and-architecture)
+   - [Dependency Graph](#dependency-graph)
+   - [Request Lifecycle Flow](#request-lifecycle-flow)
+   - [Notification Delivery Pipeline](#notification-delivery-pipeline)
+   - [Media Upload Pipeline](#media-upload-pipeline)
+   - [Core Architectural Principles](#core-architectural-principles)
+3. [Package 1: @bts-soft/core](#package-1-bts-softcore)
+4. [Package 2: @bts-soft/common](#package-2-bts-softcommon)
+5. [Package 3: @bts-soft/cache](#package-3-bts-softcache)
+6. [Package 4: @bts-soft/validation](#package-4-bts-softvalidation)
+7. [Package 5: @bts-soft/notifications](#package-5-bts-softnotifications)
+8. [Package 6: @bts-soft/upload](#package-6-bts-softupload)
+9. [End-to-End Production Example](#end-to-end-production-example)
+10. [Security Model](#security-model)
+11. [Environment Variable Reference](#environment-variable-reference)
+12. [Development, Building, and Testing](#development-building-and-testing)
+13. [Frequently Asked Questions](#frequently-asked-questions)
+14. [About the Author](#about-the-author)
 
 ---
 
-## Quick Installation
+## Monorepo Structure and Workspace Management
 
-**Install the entire ecosystem with one command:**
+The repository is managed with **pnpm workspaces** (`pnpm@10.18.1`) and TypeScript (`>=5.9.3` across packages).
+
+```text
+bts-soft/
+├── package.json              # Root workspace scripts (build:all, start)
+├── packages/
+│   ├── core/                 # @bts-soft/core (v3.4.0) - Unified meta-package
+│   ├── common/               # @bts-soft/common (v1.6.3) - Shared NestJS utilities & ORM bases
+│   ├── cache/                # @bts-soft/cache (v1.2.3) - Redis abstraction & health checks
+│   ├── validation/           # @bts-soft/validation (v1.3.3) - DTO decorators, pipe & rate limiter
+│   ├── notifications/        # @bts-soft/notifications (v2.1.9) - 13-channel BullMQ engine
+│   └── upload/               # @bts-soft/upload (v1.7.2) - Standalone media/chunked upload engine
+```
+
+### Root Workspace Commands
 
 ```bash
-npm install @bts-soft/core
+# Install all workspace dependencies
+pnpm install
+
+# Build all packages in topological order
+pnpm run build:all
 ```
 
-**Or install individual packages as needed:**
+---
+
+## System Design and Architecture
+
+`bts-soft` is architected as a layered, domain-isolated infrastructure suite. Each package has a single, well-defined responsibility and communicates through clean interfaces and NestJS dependency injection.
+
+### Dependency Graph
+
+```text
+                    +-------------------+
+                    |  @bts-soft/core   |  (Meta-package: re-exports 4 packages)
+                    +-------------------+
+                      /    |      |    \
+                     /     |      |     \
+                    v      v      v      v
++--------------------+ +------+ +----------+ +-----------------------+
+| @bts-soft/common   | |cache | |validation| | @bts-soft/notifications|
++--------------------+ +------+ +----------+ +-----------------------+
+                           ^         ^                  ^
+                           |         | (optional)       |
+                           +---------+------------------+
+                           |
+                    +-------------------+
+                    | @bts-soft/upload  |  (Standalone: not in @bts-soft/core)
+                    +-------------------+
+```
+
+### Request Lifecycle Flow
+
+Every incoming REST or GraphQL request traverses a predictable, defense-in-depth pipeline:
+
+```text
+Incoming Request (HTTP / GraphQL)
+  |
+  +--> [1] RequestLoggingInterceptor (@bts-soft/common)
+  |      - Initializes RequestContext with correlation ID
+  |      - Records request start timestamp
+  |
+  +--> [2] SqlInjectionInterceptor (@bts-soft/common)
+  |      - Inspects body, query, and params for SQL injection patterns
+  |      - Skipped if route is decorated with @SkipSqlCheck()
+  |
+  +--> [3] RateLimiterGuard (@bts-soft/validation + @bts-soft/cache)
+  |      - Evaluates sliding/fixed window limits in Redis
+  |      - Emits observability hooks on allow/block
+  |
+  +--> [4] ValidationPipe (@bts-soft/validation)
+  |      - Whitelists, transforms, and validates DTOs
+  |      - Formats structured validation errors
+  |
+  +--> [5] Controller / Resolver -> Domain Service
+  |      - Reads/writes via ORM Base (PrismaBase / TypeORM / Sequelize / Mongoose)
+  |      - Caches hot data via RedisService (@bts-soft/cache)
+  |      - Dispatches async events via NotificationService (@bts-soft/notifications)
+  |      - Handles media uploads via UploadService (@bts-soft/upload)
+  |
+  +--> [6] GeneralResponseInterceptor (@bts-soft/common)
+         OR RestExceptionFilter / errorHandling.filter
+         - Wraps output in standardized ResponseFormatter envelope
+```
+
+### Notification Delivery Pipeline
+
+The notification engine decouples request handling from external provider latency and failures:
+
+```text
+NotificationService.send()
+  |
+  +--> RedisDeduplicationStore (prevents duplicate sends within TTL window)
+  +--> RedisUserPreferenceRepository (checks user opt-in/opt-out per category)
+  +--> RedisRateLimiter (enforces per-recipient / per-channel quotas)
+  |
+  +--> BullMQ Queue (NotificationPriority + RetryPolicy)
+         |
+         v
+  NotificationProcessor
+         |
+         +--> TemplateService (Handlebars + LRUCache + nestjs-i18n)
+         +--> CircuitBreakerService (RedisCircuitBreakerStore: CLOSED / OPEN / HALF_OPEN)
+         +--> ChannelRegistry -> INotificationChannel (13 channels)
+                |
+                +--> Success: NotificationDeliveryReceiptService + Observers
+                +--> Failure: Retry with backoff -> DeadLetterQueueService (DLQ)
+```
+
+### Media Upload Pipeline
+
+`@bts-soft/upload` uses **Strategy**, **Command**, and **Observer** patterns to orchestrate synchronous and chunked asynchronous uploads:
+
+```text
+Upload Request (REST Multipart / GraphQL Upload)
+  |
+  +--> FileValidatorService (MIME type, size, extension checks)
+  +--> InputProcessorService (normalizes image, video, audio, file, 3D model DTOs)
+  +--> RateLimiterService (upload quota enforcement)
+  |
+  +--> UploadCommand / DeleteCommand
+         |
+         +--> UploadFactory -> Strategy (Cloudinary CDN or Local Storage)
+         +--> ChunkedUploadService + LocalChunkStorageService (resumable chunks)
+         +--> UploadQueueService -> BullMQ -> UploadProcessor (background processing)
+         +--> UploadObserver (lifecycle events & webhooks)
+```
+
+### Core Architectural Principles
+
+1. **Transport Agnosticism (REST + GraphQL):** Validation decorators, rate limiters, exception filters, response formatters, and upload handlers operate seamlessly across Express/REST and Apollo/GraphQL.
+2. **ORM Agnosticism:** `@bts-soft/common` provides `AgnosticEntity` and `AgnosticResponse` alongside dedicated adapters for Prisma, TypeORM, Sequelize, and Mongoose isolated behind sub-path exports.
+3. **Resilience by Default:** Critical paths are protected by circuit breakers, exponential-backoff retries, dead-letter queues (DLQ), transactional outbox relays, and Redis-backed deduplication.
+4. **Observability First:** Structured request-context logging (`LoggerService`, `RequestContext`), Redis observability hooks (`RedisObservabilityService`), and notification/upload lifecycle observers are built in.
+
+---
+
+## Package 1: @bts-soft/core
+
+`@bts-soft/core` (`v3.4.0`) is the recommended entry point for most NestJS applications. It re-exports all public symbols from `@bts-soft/common`, `@bts-soft/cache`, `@bts-soft/validation`, and `@bts-soft/notifications` at pinned, integration-tested versions.
+
+### Installation
 
 ```bash
-npm install @bts-soft/cache
-npm install @bts-soft/validation
-npm install @bts-soft/notifications
-npm install @bts-soft/upload
-npm install @bts-soft/common
+npm install @bts-soft/core @nestjs/common @nestjs/core
 ```
 
-Peer dependencies for all packages:
+### Symbol Disambiguation
 
-```bash
-npm install @nestjs/common @nestjs/core
-```
-
----
-
-## Package Summaries
-
-### @bts-soft/validation
-
-Composite validation decorators that combine `class-validator` structural checks, `class-transformer` normalizations (lowercase email, title-case names), and SQL injection prevention into a single annotation. Protocol-agnostic: the same decorator works on REST DTOs and GraphQL `@InputType()` classes.
-
-Also includes a pluggable rate-limiting guard implementing five algorithms: Token Bucket, Leaking Bucket, Fixed Window Counter, Sliding Window Log, and Sliding Window Counter. Storage auto-negotiates between Redis and in-memory based on availability.
+Both `@bts-soft/validation` and `@bts-soft/notifications` export a `RateLimiterConfig` type. `@bts-soft/core` disambiguates them cleanly:
 
 ```typescript
-import { NameField, EmailField, PasswordField, PasswordComplexity } from '@bts-soft/validation';
-
-export class RegisterUserDto {
-  @NameField('Full Name', 2, 80, false, false, false)
-  name: string; // "omar sabry" -> "Omar Sabry"
-
-  @EmailField(false, false, false)
-  email: string; // "USER@Mail.COM" -> "user@mail.com"
-
-  @PasswordField(12, 32, PasswordComplexity.COMPREHENSIVE, false, false, false)
-  password: string;
-}
+import {
+  RateLimiterConfig, // From @bts-soft/validation
+  NotificationRateLimiterConfig, // Type alias for RateLimiterConfig from @bts-soft/notifications
+} from '@bts-soft/core';
 ```
-
-**Read more:** [packages/validation](./packages/validation/README.md)
 
 ---
 
-### @bts-soft/cache
+## Package 2: @bts-soft/common
 
-Enterprise Redis abstraction built on the Modular Facade Pattern. A single `RedisService` injectable provides access to 15 internally decoupled domain services covering every Redis data structure and operation type.
+`@bts-soft/common` (`v1.6.3`) is the standard library for BTS Soft NestJS applications.
 
-Key capabilities: automatic JSON serialization, atomic distributed locking via Lua scripts, isolated Pub/Sub subscriber connections, Redis Streams with Consumer Groups, Bitmap DAU tracking, HyperLogLog probabilistic counting, geospatial proximity queries, and atomic pipeline transactions.
+### Agnostic Bases and ORM Adapters
 
-```
-                    RedisService (Facade)
-                            │
-   ┌──────────┬─────────────┼─────────────┬──────────┐
-   ▼          ▼             ▼             ▼          ▼
-CoreRedis  LockRedis   PubSubRedis  SortedRedis  BitmapRedis
-set/get    acquireLock  publish      zAdd          setBit
-del/mSet   releaseLock  subscribe    zRevRange     bitCount
-getOrSet   waitForLock  pSubscribe   zRank         bitOp
-   │          │             │             │          │
-   └──────────┴─────────────┴─────────────┴──────────┘
-   ┌──────────┬─────────────┐
-   ▼          ▼             ▼
-StreamRedis  GeoRedis  HyperLogLog
-xAdd         geoAdd    pfAdd
-xGroupCreate geoDist   pfCount
-xReadGroup   geoPos    pfMerge
-```
+- **Agnostic Bases:** `AgnosticEntity`, `AgnosticResponse`, `BaseEntity`, `BaseResponse`.
+- **Prisma:** `PrismaBase` is exported directly from `@bts-soft/common` (and `@bts-soft/core`).
+- **Sub-Path ORM Exports:** Heavy ORM peer dependencies are isolated behind sub-path exports so you only install what you use:
+  - `@bts-soft/common/typeorm`
+  - `@bts-soft/common/sequelize`
+  - `@bts-soft/common/mongoose`
+  - `@bts-soft/common/prisma`
 
-**Read more:** [packages/cache](./packages/cache/README.md)
+### Interceptors and Exception Filters
 
----
-
-### @bts-soft/notifications
-
-A multi-channel notification engine processing all messages through BullMQ queues backed by Redis. The API returns immediately after enqueuing; external provider calls (Twilio, Firebase, SMTP, Telegram, etc.) happen asynchronously with automatic exponential backoff retries.
-
-The pre-flight pipeline validates expiry, deduplicates by idempotency key, respects user opt-out preferences, and enforces per-recipient per-channel rate limits — all before a job reaches the queue.
-
-```
-notificationService.send()
-        │
-        ▼  PRE-FLIGHT (synchronous)
-  ┌──────────────────────────────────────────────┐
-  │  Duplicate key? ──[yes]──► Skip DUPLICATE    │
-  │  Rate limited?  ──[yes]──► Skip RATE_LIMITED │
-  │  [pass] ──► Enqueue BullMQ Job               │
-  └──────────────────────────────────────────────┘
-        │  API returns 200 immediately
-        ▼  WORKER (asynchronous)
-  Render template ──► Resolve channel ──► Dispatch
-        ├── [Success]    ──► Update log SENT
-        └── [5xx error]  ──► BullMQ exponential retry (5s → 10s → 20s)
-```
-
-Supported channels: Email (SMTP, SES, SendGrid), SMS (Twilio, SMS Misr, Vonage), WhatsApp, Firebase FCM, Telegram, Discord, Microsoft Teams, Facebook Messenger, Slack, OneSignal, Web Push (VAPID), In-App (Pusher), and generic Webhooks.
-
-**Read more:** [packages/notifications](./packages/notifications/README.md)
-
----
-
-### @bts-soft/upload
-
-Media orchestration library for NestJS built on the Strategy, Command, and Observer patterns. Supports single-file uploads and resumable chunked uploads for large files, with real-time progress streaming via Server-Sent Events.
-
-The strategy pattern means switching between Local Disk and Cloudinary storage requires only an environment variable change. Upload observers receive lifecycle events (success, failure, deletion) enabling auditing and cleanup without coupling to the core service.
-
-```
-Client ──► RateLimiterService (Token Bucket)
-                │
-                ├── [rate limited] ──► 429
-                ▼
-         FileValidatorService (extension + size)
-                │
-                ├──► UploadService (single file)
-                │         └──► Strategy: Local or Cloudinary
-                │
-                └──► ChunkedUploadService (large files)
-                          └── [last chunk] ──► BullMQ Queue
-                                                    │
-                                             UploadProcessor
-                                                    │
-                                          Merge ──► Strategy
-                                                    │
-                                          SSE Progress ──► Client
-```
-
-**Read more:** [packages/upload](./packages/upload/README.md)
-
----
-
-### @bts-soft/common
-
-The standard library of the ecosystem. Provides everything that every NestJS service needs without being tied to a specific domain.
-
-- **Global interceptors:** `ClassSerializerInterceptor`, `SqlInjectionInterceptor`, `GeneralResponseInterceptor`
-- **Standard response envelope:** Uniform JSON structure for all REST and GraphQL responses
-- **Base entities and ORM adapters:** Agnostic base, TypeORM, Mongoose, Sequelize, and Prisma adapters
-- **ID generation:** ULID (default), UUID v4, Twitter Snowflake, CUID2 — switchable at runtime
-- **Infrastructure modules:** `ThrottlingModule`, `GraphqlModule` (Apollo with WebSocket + Federation), `TranslationModule` (nestjs-i18n)
-- **Resilience:** `IdempotencyInterceptor` and `@DistributedLock()` decorator for critical section coordination
-
-```typescript
-import { setupInterceptors, displayAppBanner } from '@bts-soft/common';
-
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  setupInterceptors(app); // Activates ClassSerializer, SQLi, and GeneralResponse interceptors
-  await app.listen(3000);
-  displayAppBanner('My Service', 3000);
-}
-```
-
-**Read more:** [packages/common](./packages/common/README.md)
-
----
-
-## Design Patterns Reference
-
-| Pattern | Package | Purpose |
+| Component | Type | Purpose |
 | :--- | :--- | :--- |
-| **Facade** | `@bts-soft/cache` | Single `RedisService` over 15 internal domain services |
-| **Strategy** | `@bts-soft/upload` | Pluggable storage backends (Local, Cloudinary) |
-| **Strategy** | `@bts-soft/common` | Pluggable ID generators (ULID, UUID, Snowflake, CUID2) |
-| **Command** | `@bts-soft/upload` | Per-media-type upload commands with isolated logic |
-| **Observer** | `@bts-soft/upload` | Upload lifecycle event broadcasting |
-| **Chain of Responsibility** | `@bts-soft/common` | Ordered interceptor chain on every request |
-| **Adapter** | `@bts-soft/common` | ORM-specific base entity adapters |
-| **Decorator** | `@bts-soft/validation` | Composite validation and metadata annotations |
-| **Proxy** | `@bts-soft/common` | Idempotency deduplication via cached responses |
-| **Factory** | `@bts-soft/common` | Dynamic module instantiation for infrastructure modules |
+| `GeneralResponseInterceptor` | Interceptor | Wraps controller return values in a standardized `ResponseFormatter` envelope. |
+| `SqlInjectionInterceptor` | Interceptor | Inspects incoming request body, query, and params for SQL injection patterns. |
+| `RequestLoggingInterceptor` | Interceptor | Logs incoming requests, HTTP methods, paths, and execution duration using `RequestContext`. |
+| `MainInterceptor` | Interceptor | Composite interceptor combining core request/response handling. |
+| `RestExceptionFilter` | Filter | Global REST exception filter formatting `HttpException` and unexpected errors into JSON envelopes. |
+| `errorHandling.filter` | Filter | GraphQL-specific exception filter for Apollo/GraphQL resolvers. |
+
+### Decorators, DTOs, and Infrastructure Modules
+
+- **Decorators:** `@CurrentUser()`, `@Public()`, `@SkipSqlCheck()`
+- **DTOs:** `CurrentUserDto`, pagination DTOs (`dtos/pagination`)
+- **GraphQL:** `GraphqlModule`, `GraphqlBaseEntity`, `GraphqlBaseResponse`
+- **Modules:** `ConfigModule`, `ThrottlingModule`, `TranslationModule`, `resilience`
+- **Logging:** `LoggerService`, `RequestContext`
+- **Utilities:** `id-generator` (ULID), `displayConsoles`
 
 ---
 
-## Security Architecture
+## Package 3: @bts-soft/cache
 
-```
-Internet Traffic
-      │
-      ▼
-ThrottlingModule          (rate limiting)
-      │
-      ▼
-SqlInjectionInterceptor   (recursive payload scanning)
-      │
-      ▼
-ValidationPipe            (composite decorator constraints)
-      │
-      ▼
-DistributedLockService    (critical section guard)
-      │
-      ▼
-Business Logic
-      │
-      ▼
-ClassSerializerInterceptor (strip @Exclude() fields)
-      │
-      ▼
-Client Response
-```
+`@bts-soft/cache` (`v1.2.3`) is a NestJS Redis abstraction layer built on `redis`, `cache-manager`, and `cache-manager-ioredis`.
 
-| Layer | What it blocks |
-| :--- | :--- |
-| `ThrottlingModule` | DDoS, brute force, noisy neighbor attacks |
-| `SqlInjectionInterceptor` | SQL injection, stacked queries, time-delay attacks (`WAITFOR DELAY`, `pg_sleep`), `xp_cmdshell` |
-| `ValidationPipe` | Type coercion attacks, length violations, malformed inputs |
-| `DistributedLockService` | Race conditions across horizontal service replicas |
-| `ClassSerializerInterceptor` | Sensitive field leakage (passwords, internal IDs, raw DB columns) |
-| `FileValidatorService` | Extension whitelist bypass, disk exhaustion via oversized uploads |
+### Key Exports
 
----
-
-## Environment Variable Quick Reference
-
-### Redis (required by cache, notifications, upload, common)
-
-| Variable | Default | Description |
-| :--- | :--- | :--- |
-| `REDIS_HOST` | `localhost` | Redis hostname |
-| `REDIS_PORT` | `6379` | Redis port |
-| `REDIS_PASSWORD` | — | Authentication password |
-| `REDIS_DB` | `0` | Database index |
-| `REDIS_TTL` | `3600` | Default TTL in seconds |
-
-### Email
-
-| Variable | Description |
-| :--- | :--- |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_SENDER` | SMTP configuration |
-| `EMAIL_PROVIDER` | `nodemailer`, `twilio-mail`, or `ses` |
-| `SENDGRID_API_KEY` | SendGrid API key |
-| `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY`, `AWS_SES_REGION` | Amazon SES |
-
-### SMS and Messaging
-
-| Variable | Description |
-| :--- | :--- |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_SMS_NUMBER`, `TWILIO_WHATSAPP_NUMBER` | Twilio |
-| `SMS_PROVIDER` | `twilio`, `smsmisr`, or `vonage` |
-| `TELEGRAM_BOT_TOKEN` | Telegram Bot API |
-| `DISCORD_WEBHOOK_URL` | Discord webhook |
-| `TEAMS_WEBHOOK_URL` | Microsoft Teams webhook |
-| `SLACK_WEBHOOK_URL`, `SLACK_BOT_TOKEN`, `SLACK_DEFAULT_CHANNEL` | Slack |
-| `FB_PAGE_ACCESS_TOKEN`, `FB_GRAPH_API_VERSION` | Facebook Messenger |
-
-### Push Notifications
-
-| Variable | Description |
-| :--- | :--- |
-| `FIREBASE_SERVICE_ACCOUNT_PATH` | Path to Firebase Admin SDK JSON file |
-| `ONESIGNAL_APP_ID`, `ONESIGNAL_REST_API_KEY` | OneSignal |
-| `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` | VAPID Web Push |
-| `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER` | Pusher In-App |
-
-### Upload
-
-| Variable | Default | Description |
-| :--- | :--- | :--- |
-| `UPLOAD_PROVIDER` | `local` | `local` or `cloudinary` |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | — | Cloudinary credentials |
-| `UPLOAD_LOCAL_PATH` | `./uploads` | Local storage path |
-| `UPLOAD_MAX_IMAGE_SIZE` | `5242880` | 5 MB |
-| `UPLOAD_MAX_VIDEO_SIZE` | `104857600` | 100 MB |
-| `UPLOAD_MAX_AUDIO_SIZE` | `52428800` | 50 MB |
-| `UPLOAD_MAX_FILE_SIZE` | `10485760` | 10 MB |
-| `UPLOAD_MAX_MODEL_3D_SIZE` | `104857600` | 100 MB |
-
----
-
-## System Requirements
-
-| Requirement | Version |
-| :--- | :--- |
-| Node.js | >= 20.17.0 |
-| npm | >= 10.0.0 |
-| NestJS | >= 11.0.0 |
-| Redis Server | >= 6.2.0 (compatible with Redis 7.x) |
-
----
-
-## License
-
-All packages are licensed under the MIT License. See the `license` file in each package directory for details.
-
----
-
-## Author
-
-**Omar Sabry**
-
-- Portfolio: [omarsabry.vercel.app](https://omarsabry.vercel.app/)
-- GitHub: [Omar-Sa6ry](https://github.com/Omar-Sa6ry)
-- npm: [@bts-soft](https://www.npmjs.com/~bts-soft)
-
-
-
-# @bts-soft/common
-
-Production-grade foundational standard library for NestJS enterprise services within the BTS Soft ecosystem. Implements core system design architectural patterns including distributed rate limiting, uniform API response envelopes, deep WAF payload security inspection, multi-ORM abstraction adapters, configurable ID generation strategies, idempotency request deduplication, distributed locking, and context-aware internationalization.
-
----
-
-## Architectural & Design Overview
-
-```mermaid
-graph TD
-    Client[Client Request] --> TG[CommonThrottlerGuard]
-    TG --> SQ[SqlInjectionInterceptor]
-    SQ --> Idem[IdempotencyInterceptor]
-    Idem --> Auth[Guards / Authentication]
-    Auth --> Handler[Controller / GraphQL Resolver]
-    Handler --> RF[ResponseFormatter]
-    RF --> ClientResponse[Formatted JSON / GraphQL Payload]
-
-    Handler -. Exception .-> EF[RestExceptionFilter / GqlHttpExceptionFilter]
-    EF --> ClientError[Normalized Standard Error Envelope]
-```
-
-### Request Lifecycle Execution Flow
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant C as Client
-    participant G as CommonThrottlerGuard
-    participant I as SqlInjectionInterceptor
-    participant Id as IdempotencyInterceptor
-    participant H as Handler (Controller/Resolver)
-    participant F as ResponseFormatter / ExceptionFilter
-
-    C->>G: Incoming HTTP / GraphQL Request
-    alt Rate limit exceeded
-        G-->>C: 429 Too Many Requests (Rate Limit Exception)
-    else Rate limit within threshold
-        G->>I: Pass Request Context
-    end
-
-    alt Malicious payload pattern detected
-        I-->>C: 400 Bad Request (Suspicious SQL Pattern Detected)
-    else Payload valid
-        I->>Id: Evaluate Idempotency Header / Key
-    end
-
-    alt Idempotent payload cached in Redis / Memory
-        Id-->>C: Return Cached Response Immediately
-    else Payload new
-        Id->>H: Execute Target Handler Method
-    end
-
-    alt Operation Succeeded
-        H->>F: Return Controller Response Object
-        F-->>C: 200 OK (Unified API Envelope)
-    else Operation Threw Exception
-        H->>F: Catch Exception
-        F-->>C: Standard Error Envelope (Masked Stack Trace)
-    end
-```
-
-### Configurable ID Generation Strategy Flow
-
-```mermaid
-graph LR
-    Entity[Base Entity / ORM Base] --> Generator[IdGenerator.generate]
-    Generator --> Choice{Strategy Selected}
-    Choice -->|ULID| ULID[128-bit Sortable ULID]
-    Choice -->|UUID| UUID[RFC4122 v4 UUID]
-    Choice -->|Snowflake| SF[64-bit Twitter Snowflake]
-    Choice -->|CUID| CUID[CUID2 Sortable ID]
-```
-
----
-
-## Design Patterns Reference Matrix
-
-| Design Pattern | Implementation Class / Component | Engineering Purpose |
-| :--- | :--- | :--- |
-| **Strategy Pattern** | `IdGenerator` | Decouples ID generation algorithms (ULID, UUID, Snowflake, CUID2) from entity definitions. |
-| **Strategy Pattern** | `TranslationModule` | Dynamically selects locale resolution strategies (`HeaderResolver`, `AcceptLanguageResolver`). |
-| **Adapter Pattern** | `TypeOrmBaseEntity`, `MongooseBaseEntity`, `SequelizeBaseEntity`, `PrismaBase` | Adapts agnostic domain entities to specific ORMs without altering core interfaces. |
-| **Chain of Responsibility** | `setupInterceptors()` | Chains interceptors (`ClassSerializer`, `SqlInjection`, `GeneralResponse`) sequentially. |
-| **Decorator Pattern** | `@CurrentUser()`, `@Public()`, `@SkipSqlCheck()`, `@Idempotent()`, `@DistributedLock()` | Annotates metadata declaratively onto NestJS route handlers and service methods. |
-| **Proxy / Deduplication** | `IdempotencyInterceptor` | Intercepts duplicate payload executions using Redis cached responses (`@bts-soft/cache`). |
-| **Distributed Lock** | `DistributedLockService` | Coordinates critical section executions across replicas using Redis distributed lock keys (`@bts-soft/cache`). |
-| **Exception Filter Pattern** | `RestExceptionFilter`, `HttpExceptionFilter` | Catches and normalizes runtime exceptions into standardized JSON responses. |
-| **Factory Pattern** | `ConfigModule.forRoot()`, `ThrottlingModule.forRoot()`, `ResilienceModule.forRoot()` | Encapsulates complex dynamic module instantiation and provider registration. |
-| **Transient Service** | `CommonLoggerService` | Manages logger context isolation dynamically per module instantiation (`Scope.TRANSIENT`). |
-
----
-
-## System Design Interview Concept Mapping
-
-### 1. Rate Limiting & Throttling (Volume 1 - Chapter 4)
-- **Token Bucket / Sliding Window Counter**: `ThrottlingModule` and `CommonThrottlerGuard` provide tiered sliding rate limit windows (Short, Medium, Long) to protect downstream microservices against noisy neighbors and Denial-of-Service (DoS) attacks.
-- **Protocol Dual Context Extraction**: `CommonThrottlerGuard` dynamically inspects execution context types to resolve IP addresses and request objects for standard HTTP Express requests and Apollo GraphQL execution contexts.
-
-### 2. Distributed Unique ID Generators (Volume 1 - Chapter 7)
-- **B-Tree Indexing Optimization**: Random UUID v4 values cause B-Tree index fragmentation and page splits in database engines. `IdGenerator` defaults to lexicographically sortable 128-bit ULIDs (48-bit timestamp + 80-bit randomness) to maintain sequential primary key ordering and high database write throughput.
-- **Twitter Snowflake Support**: Supports 64-bit Twitter Snowflake IDs combining millisecond timestamps, worker/machine IDs (0-1023), and sequence counters (0-4095) for distributed microservice node coordination.
-
-### 3. API Gateway Response Enveloping & Contracts (Volume 1 - Chapter 1)
-- **Unified API Contract**: `ResponseFormatter` and `GeneralResponseInterceptor` enforce a deterministic JSON response envelope across REST controllers and GraphQL resolvers, ensuring predictable client consuming contracts.
-- **Security Information Leakage Mitigation**: `RestExceptionFilter` and `HttpExceptionFilter` catch unhandled errors and strip stack traces and internal system details in production environments.
-
-### 4. Idempotency & Distributed Locking (Volume 1 - Chapter 1 & Distributed Systems)
-- **Request Deduplication**: `IdempotencyInterceptor` leverages `RedisService` from `@bts-soft/cache` (or in-memory cache) to prevent duplicate processing of financial or critical mutating requests using `X-Idempotency-Key` headers.
-- **Distributed Concurrency Control**: `@DistributedLock()` and `DistributedLockService` use `RedisService` from `@bts-soft/cache` (`acquireLock` / `releaseLock`) to ensure single-replica execution of critical business logic.
-
-### 5. WAF Payload Security Scanning & Resource Protection
-- **Deep Payload Inspection**: `SqlInjectionInterceptor` recursively parses body payloads, query strings, and path parameters to block logic bypasses (`' OR '1'='1`), `UNION SELECT` extractions, stacked queries, time-delay attacks (`WAITFOR DELAY`, `pg_sleep`), and system command executions (`xp_cmdshell`).
-- **Resource Exhaustion Prevention**: Implements a maximum recursion depth limit of 10 to prevent stack overflow attacks caused by circular JSON payloads, and resets stateful regex `lastIndex` pointers before pattern evaluation.
-
-### 6. Multi-Region Internationalization & Localization
-- **Context Routing**: `TranslationModule` inspects incoming request headers (`x-lang` and `Accept-Language`) to deliver localized error messages and content across multi-region deployments.
-
----
-
-## Module and Component Breakdown
-
-### 1. Core & Agnostic Foundations
-
-#### `AgnosticEntity` (`src/core/bases/AgnosticEntity.ts`)
-Pure TypeScript base entity independent of ORMs or framework decorators. Instantiates `id` using `IdGenerator.generate()` and maintains `createdAt` and `updatedAt` timestamps.
-
-#### `BaseEntity` (`src/bases/BaseEntity.ts`)
-Agnostic base entity integrated with `class-transformer` (`@Expose()`) for serialization.
-
-#### `BaseResponse` (`src/bases/BaseResponse.ts`)
-Standard response model containing default properties when instantiated without arguments:
-- `message`: Defaults to `"Operation executed successfully"`
-- `success`: Defaults to `true`
-- `timeStamp`: Defaults to current ISO timestamp
-- `statusCode`: Defaults to `200`
-
----
-
-### 2. Distributed ID Generator (`src/utils/id-generator.ts`)
-
-Centralized strategy engine supporting 4 unique ID generation strategies:
+- **`RedisModule`**: Configures and exports the Redis client, `CacheManager` integration, and `RedisService`.
+- **`RedisService`**: High-level facade for `get`, `set` (with TTL), `del`, `exists`, `expire`, JSON serialization, pattern invalidation, and atomic counters.
+- **`RedisConfigService` & `RedisClientFactory` & `RedisServiceProvider`**: Centralized configuration and connection lifecycle management.
+- **`RedisHealthIndicator`** (`redis.health`): NestJS health check integration for Kubernetes liveness/readiness probes.
+- **`RedisObservabilityService`**: Metrics and observability hooks for cache hits, misses, errors, and latency.
 
 ```typescript
-import { IdGenerator } from '@bts-soft/common';
+import { Injectable } from '@nestjs/common';
+import { RedisService } from '@bts-soft/cache';
 
-// Set global strategy across the entire application
-IdGenerator.setDefaultStrategy('snowflake'); // Options: 'ulid' | 'uuid' | 'snowflake' | 'cuid'
+@Injectable()
+export class SessionCacheService {
+  constructor(private readonly redis: RedisService) {}
 
-// Configure worker node ID for Twitter Snowflake
-IdGenerator.setWorkerId(12);
-
-// Generate ID on demand
-const customId = IdGenerator.generate('cuid');
-```
-
----
-
-### 3. Multi-ORM Base Adapters
-
-- **TypeORM (`@bts-soft/common/typeorm`)**: `TypeOrmBaseEntity` extends TypeORM's `BaseEntity` with `@PrimaryColumn`, `@CreateDateColumn`, `@UpdateDateColumn`, and lifecycle hooks (`@AfterInsert`, `@AfterUpdate`, `@BeforeRemove`) using NestJS `Logger`.
-- **Mongoose (`@bts-soft/common/mongoose`)**: `MongooseBaseEntity` decorates schemas with `@Schema({ timestamps: true })` and `@Prop()` for `_id` and timestamps.
-- **Sequelize (`@bts-soft/common/sequelize`)**: `SequelizeBaseEntity` decorates models with `@Table({ timestamps: true })`, `@PrimaryKey`, `@Column`, `@CreatedAt`, and `@UpdatedAt`.
-- **Prisma (`@bts-soft/common/prisma`)**: `PrismaBase` provides helper method `PrismaBase.generateId(strategy?)` and `IPrismaEntity` interface.
-
----
-
-### 4. Security & Interceptors (`src/interceptors/`)
-
-#### `SqlInjectionInterceptor`
-Scans incoming request payloads for SQL injection vectors. Endpoints handling trusted raw SQL can bypass scanning using `@SkipSqlCheck()`.
-
-#### `setupInterceptors(app)`
-Helper function to activate global application interceptors:
-
-```typescript
-import { setupInterceptors } from '@bts-soft/common';
-
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  setupInterceptors(app);
-  await app.listen(3000);
-}
-```
-
----
-
-### 5. Resilience: Idempotency & Distributed Locking (`@bts-soft/common/resilience`)
-
-Provides idempotency request deduplication and distributed locking using `RedisService` from `@bts-soft/cache`:
-
-```typescript
-import { Controller, Post, Body, UseInterceptors } from '@nestjs/common';
-import { Idempotent, IdempotencyInterceptor, DistributedLock, DistributedLockService } from '@bts-soft/common/resilience';
-
-@Controller('payments')
-export class PaymentController {
-  constructor(private readonly distributedLockService: DistributedLockService) {}
-
-  @Post('charge')
-  @UseInterceptors(IdempotencyInterceptor)
-  @Idempotent({ ttl: 60, headerName: 'x-idempotency-key' })
-  async chargeUser(@Body() body: any) {
-    return { status: 'processed', transactionId: 'tx_123' };
-  }
-
-  @Post('transfer')
-  @DistributedLock((body) => `lock:user:${body.userId}`, { ttlMs: 5000 })
-  async transferFunds(@Body() body: any) {
-    return { status: 'transferred' };
+  async saveSession(sessionId: string, payload: Record<string, unknown>) {
+    await this.redis.set(`session:${sessionId}`, JSON.stringify(payload), 3600);
   }
 }
 ```
 
 ---
 
-### 6. Infrastructure Modules
+## Package 4: @bts-soft/validation
 
-#### `ThrottlingModule` (`src/throttler/throttling.module.ts`)
-Provides rate limiting via `CommonThrottlerGuard`, supporting both REST HTTP and Apollo GraphQL context extraction.
+`@bts-soft/validation` (`v1.3.3`) provides DTO validation, data transformation, custom `ValidationPipe` error formatting, and configurable rate limiting.
 
-```typescript
-@Module({
-  imports: [
-    ThrottlingModule.forRoot([
-      { name: 'short', ttl: 1000, limit: 10 },
-      { name: 'medium', ttl: 10000, limit: 50 },
-      { name: 'long', ttl: 60000, limit: 250 },
-    ]),
-  ],
-})
-export class AppModule {}
-```
+### Composite DTO Validation Decorators (15 Decorators)
 
-#### `GraphqlModule` (`src/graphql/graphql.module.ts`)
-Standardized Apollo GraphQL module supporting WebSockets (`graphql-ws`), file uploads (`GraphQLUpload`), CSRF prevention, and Apollo Federation.
+| Decorator | Purpose |
+| :--- | :--- |
+| `IdValidate` | Validates entity/resource identifiers (UUID, ULID, or numeric IDs). |
+| `TextField` | General-purpose text validation with length and trimming rules. |
+| `CapitalField` | Validates and transforms text to capitalized format. |
+| `EmailField` | Validates email format and normalizes casing/whitespace. |
+| `PasswordField` | Enforces strong password complexity rules. |
+| `PhoneField` | Validates international phone numbers using `libphonenumber-js`. |
+| `UrlField` | Validates well-formed HTTP/HTTPS URLs. |
+| `NationalIdField` | Validates national identification number formats. |
+| `NameField` | Validates person/entity names with safe character rules. |
+| `DescriptionField` | Validates longer descriptive text blocks. |
+| `NumberField` | Validates numeric values, ranges, and type coercion. |
+| `DateField` | Validates and transforms date inputs. |
+| `BooleanField` | Validates and transforms boolean inputs. |
+| `UsernameField` | Validates usernames (allowed characters, length). |
+| `EnumField` | Validates values against a TypeScript enum. |
 
-```typescript
-@Module({
-  imports: [
-    GraphqlModule.forRoot({
-      autoSchemaFile: true,
-      playground: true,
-      federation: true, // Enables ApolloFederationDriver for microservices
-      webSocket: { enabled: true, path: '/graphql', keepAlive: 10000 },
-    }),
-  ],
-})
-export class AppModule {}
-```
-
-#### `TranslationModule` (`src/translation/translation.module.ts`)
-Integrates `nestjs-i18n` with automated path resolution for locales.
+Plus `WordsTransform` for string normalization, custom `ValidationPipe`, and `RateLimiterGuard` with `RateLimiterConfig`.
 
 ---
 
-## Sub-Path Export Matrix
+## Package 5: @bts-soft/notifications
 
-| Sub-Path Export | Exported Components | Description |
+`@bts-soft/notifications` (`v2.1.9`) is an enterprise-grade, multi-channel notification engine powered by BullMQ.
+
+### Supported Channels (13 Channels)
+
+| Category | Channel | Supported Providers / Integrations |
 | :--- | :--- | :--- |
-| `@bts-soft/common` | Core Bases, Decorators, DTOs, Filters, Interceptors, IdGenerator, Modules | Main entry point containing framework agnostic logic |
-| `@bts-soft/common/typeorm` | `TypeOrmBaseEntity` | TypeORM model base adapter |
-| `@bts-soft/common/sequelize` | `SequelizeBaseEntity` | Sequelize model base adapter |
-| `@bts-soft/common/mongoose` | `MongooseBaseEntity` | Mongoose schema base adapter |
-| `@bts-soft/common/prisma` | `PrismaBase`, `IPrismaEntity` | Prisma integration base and interface |
-| `@bts-soft/common/resilience` | `ResilienceModule`, `IdempotencyInterceptor`, `@Idempotent()`, `@DistributedLock()`, `DistributedLockService` | Request deduplication and Redis distributed locking |
+| **Email** | `MailChannel` | `NodemailerProvider` (SMTP), `SesMailProvider` (`@aws-sdk/client-ses`), `TwilioMailProvider` |
+| **SMS** | `SmsChannel` | `TwilioSmsProvider`, `VonageSmsProvider`, `SmsMisrProvider` |
+| **Push** | `FirebaseChannel` | Firebase Cloud Messaging (`firebase-admin`) |
+| **Push** | `OneSignalChannel` | OneSignal (`@onesignal/node-onesignal`) |
+| **Push** | `WebPushChannel` | Web Push VAPID (`web-push`) |
+| **In-App** | `InAppChannel` | `PusherInAppProvider` (`pusher`) |
+| **Chat** | `TelegramChannel` | Telegram Bot API + `TelegramModule`, `TelegramService`, `TelegramController` |
+| **Chat** | `WhatsAppChannel` | WhatsApp Business API |
+| **Chat** | `DiscordChannel` | Discord Webhooks / Bot |
+| **Chat** | `TeamsChannel` | Microsoft Teams Webhooks |
+| **Chat** | `SlackChannel` | Slack Webhooks / API |
+| **Chat** | `MessengerChannel` | Facebook Messenger |
+| **Webhook** | `WebhookChannel` | Custom HTTP Webhooks with SSRF protection |
+
+### Reliability, Security & Observability
+
+- **Queueing:** `NotificationModule`, `NotificationService`, `NotificationProcessor`, `NotificationProcessors` (`@nestjs/bullmq`).
+- **Circuit Breaker:** `CircuitBreakerService` + `RedisCircuitBreakerStore`.
+- **DLQ & DLR:** `DeadLetterQueueService` + `NotificationDeliveryReceiptService`.
+- **Outbox & Retention:** `NotificationOutboxRelay`, `NotificationOutboxRepository`, `NotificationLogRetentionService`.
+- **Deduplication & Preferences:** `RedisDeduplicationStore`, `RedisUserPreferenceRepository`, `RedisRateLimiter`.
+- **Templates & i18n:** `TemplateService` (Handlebars + `LRUCache` + `nestjs-i18n`).
+- **SSRF Protection:** `ssrf-validator`, `safe-agent`.
+- **Observers:** `LoggingNotificationObserver`, `NotificationMetricsObserver`.
 
 ---
 
-## Testing & Quality Assurance
+## Package 6: @bts-soft/upload
 
-The package includes comprehensive unit and integration test suites:
+`@bts-soft/upload` (`v1.7.2`) is a standalone NestJS + GraphQL media and file upload orchestration package built with **Strategy**, **Command**, and **Observer** patterns.
+
+### Installation
 
 ```bash
-# Run unit test suite
-npm run test
+npm install @bts-soft/upload @nestjs/common @nestjs/core
+```
 
-# Run end-to-end integration tests
-npm run test:e2e
+### Key Features and Exports
 
-# Collect code coverage
-npm run test:cov
+- **Commands:** `UploadCommand`, `DeleteCommand` (`IUploadCommand`).
+- **DTOs:** `CreateImageDto`, `CreateVideoDto`, `CreateAudioDto`, `CreateFileDto`, `CreateModel3dDto`, `UploadResult`, `UploadJobDto`.
+- **Strategies:** `UploadStrategy`, `DeleteStrategy`, `LocalUploadStrategy`, `LocalDeleteStrategy` (Cloudinary CDN and local filesystem).
+- **Chunked & Queued Uploads:** `ChunkedUploadService`, `LocalChunkStorageService`, `UploadQueueService`, `UploadProcessor` (`@nestjs/bullmq`).
+- **Services & Validation:** `UploadService`, `CdnService`, `UploadJobService`, `FileValidatorService`, `InputProcessorService`, `RateLimiterService`.
+- **Controllers & GraphQL:** `UploadWebhookController`, `UploadNotificationController`, `main.graphql`.
+- **Observer:** `UploadObserver` (`IUploadObserver`).
+
+---
+
+## End-to-End Production Example
+
+```typescript
+// main.ts
+import { NestFactory } from '@nestjs/core';
+import {
+  ValidationPipe,
+  RestExceptionFilter,
+  GeneralResponseInterceptor,
+  SqlInjectionInterceptor,
+  RequestLoggingInterceptor,
+  LoggerService,
+} from '@bts-soft/core';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const logger = app.get(LoggerService);
+  app.useLogger(logger);
+
+  app.useGlobalPipes(new ValidationPipe());
+  app.useGlobalFilters(new RestExceptionFilter());
+  app.useGlobalInterceptors(
+    new RequestLoggingInterceptor(),
+    new SqlInjectionInterceptor(),
+    new GeneralResponseInterceptor(),
+  );
+
+  await app.listen(process.env.PORT ?? 3000);
+}
+bootstrap();
 ```
 
 ---
 
-## License
+## Security Model
 
-MIT License. Developed by Omar Sabry for BTS Soft Infrastructure.
+1. **Input Validation:** Strict `class-validator` rules and `ValidationPipe` whitelist/forbidNonWhitelisted enforcement.
+2. **SQL Injection Screening:** `SqlInjectionInterceptor` inspects incoming REST/GraphQL inputs, with explicit opt-out via `@SkipSqlCheck()`.
+3. **SSRF Prevention:** `ssrf-validator` and `safe-agent` block private/loopback/link-local IP ranges on outbound webhook notifications.
+4. **Rate Limiting:** Configurable per-route, per-upload, and per-notification-channel rate limiting backed by Redis.
+5. **File Upload Validation:** `FileValidatorService` enforces MIME types, file extensions, and size limits before storage or CDN upload.
+
+---
+
+## Environment Variable Reference
+
+| Variable | Package | Description |
+| :--- | :--- | :--- |
+| `REDIS_HOST` | `cache` / `notifications` / `upload` | Redis server hostname (default: `localhost`). |
+| `REDIS_PORT` | `cache` / `notifications` / `upload` | Redis server port (default: `6379`). |
+| `REDIS_PASSWORD` | `cache` / `notifications` / `upload` | Redis authentication password (optional). |
+| `MAIL_HOST` / `MAIL_PORT` | `notifications` | SMTP server host and port for Nodemailer. |
+| `MAIL_USER` / `MAIL_PASS` | `notifications` | SMTP credentials. |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` | `notifications` | Twilio credentials for SMS/Mail. |
+| `TELEGRAM_BOT_TOKEN` | `notifications` | Telegram Bot API token. |
+| `FIREBASE_PROJECT_ID` | `notifications` | Firebase project ID for FCM push notifications. |
+| `CLOUDINARY_CLOUD_NAME` / `API_KEY` / `API_SECRET` | `upload` | Cloudinary CDN credentials. |
+| `NODE_ENV` | `common` | Runtime environment (`development`, `production`, `test`). |
+
+---
+
+## Development, Building, and Testing
+
+```bash
+# Build all packages in the monorepo
+pnpm run build:all
+
+# Run unit tests for a specific package
+pnpm --filter @bts-soft/validation test
+pnpm --filter @bts-soft/cache test
+pnpm --filter @bts-soft/notifications test
+pnpm --filter @bts-soft/upload test
+```
+
+---
+
+## Frequently Asked Questions
+
+**1. Should I install `@bts-soft/core` or individual packages?**  
+Install `@bts-soft/core` if you want the full NestJS infrastructure suite (`common`, `cache`, `validation`, `notifications`) with pinned compatible versions. Install individual packages if you only need one specific capability, and install `@bts-soft/upload` separately when you need media/chunked uploads.
+
+**2. Can I use this toolkit with GraphQL instead of REST?**  
+Yes. `@bts-soft/validation`, `@bts-soft/common`, and `@bts-soft/upload` all support both REST and GraphQL out of the box.
+
+**3. Do I need to install TypeORM, Sequelize, and Mongoose if I only use Prisma?**  
+No. `@bts-soft/common` isolates TypeORM, Sequelize, and Mongoose behind optional peer dependencies and sub-path exports (`@bts-soft/common/typeorm`, `@bts-soft/common/sequelize`, `@bts-soft/common/mongoose`).
+
+---
+
+## About the Author
+
+**Omar Sabry** is a Back-End Engineer specializing in scalable NestJS, Node.js, TypeScript, distributed systems, Redis, message queues (BullMQ), and clean architecture. He designed and maintains the `bts-soft` ecosystem to standardize production-grade backend infrastructure across teams and services.
+
+- **Portfolio:** [https://omarsabry.vercel.app/](https://omarsabry.vercel.app/)
+- **npm:** [npm | Profile](https://www.npmjs.com/~omarsabry)
+- **GitHub:** [https://github.com/Omar-Sa6ry](https://github.com/Omar-Sa6ry)
+- **LinkedIn:** [Omar Sabry | LinkedIn](https://www.linkedin.com/in/engomarsabry/)
+
+Licensed under the [MIT License](https://opensource.org/licenses/MIT).

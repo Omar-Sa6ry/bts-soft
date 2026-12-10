@@ -8,6 +8,7 @@ node_modules/
 !.yarn/plugins
 !.yarn/releases
 .npmrc
+**/.npmrc
 
 # Package Manager Lockfiles (For PNPM Monorepo: keep root pnpm-lock.yaml committed)
 **/package-lock.json
@@ -41,12 +42,18 @@ lib/
 packages/**/package/
 *.tgz
 *.tar.gz
+uploads/
+**/uploads/
+tmp/
+temp/
 
 # Testing & Coverage
 coverage/
 **/coverage/
 .nyc_output/
 .jest/
+.vitest/
+**/.vitest/
 junit.xml
 
 # Environment & Secrets
