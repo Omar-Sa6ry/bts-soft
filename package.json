@@ -1,19 +1,55 @@
 {
   "name": "bts-soft",
-  "version": "1.0.1",
-  "description": "BTS Software Monorepo for NestJS Toolkit",
+  "version": "1.1.1",
+  "description": "Enterprise NestJS infrastructure monorepo bundling @bts-soft/core, @bts-soft/common, @bts-soft/cache, @bts-soft/validation, @bts-soft/notifications, and @bts-soft/upload.",
   "main": "index.js",
+  "files": [
+    "README.md",
+    "ARCHITECTURE.md",
+    "SYSTEM_DESIGN.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "CODE_OF_CONDUCT.md",
+    "LICENSE",
+    "assets"
+  ],
   "scripts": {
-    "build:all": "pnpm -r build", 
+    "build:all": "pnpm -r build",
     "start": "pnpm build:all"
   },
   "devDependencies": {
     "typescript": "^5.0.0"
   },
-
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "nestjs",
+    "monorepo",
+    "bts-soft",
+    "typescript",
+    "redis",
+    "bullmq",
+    "validation",
+    "notifications",
+    "upload",
+    "graphql",
+    "rest"
+  ],
+  "author": {
+    "name": "Omar Sabry",
+    "url": "https://omarsabry.vercel.app/"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Omar-Sa6ry/bts-soft.git"
+  },
+  "homepage": "https://github.com/Omar-Sa6ry/bts-soft#readme",
+  "bugs": {
+    "url": "https://github.com/Omar-Sa6ry/bts-soft/issues"
+  },
+  "engines": {
+    "node": ">=20.17.0",
+    "npm": ">=10.0.0"
+  },
   "packageManager": "pnpm@10.18.1"
 }
 
