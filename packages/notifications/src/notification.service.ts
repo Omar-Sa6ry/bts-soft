@@ -106,7 +106,9 @@ export class NotificationService {
     observers: INotificationObserver | INotificationObserver[],
   ) {
     this.retryConfig = retryConfig ?? DEFAULT_RETRY_CONFIG;
-    if (observers) this.observers.push(...(Array.isArray(observers) ? observers : [observers]));
+    if (observers) {
+      this.observers.push(...(Array.isArray(observers) ? observers : [observers]));
+    }
   }
 
   /** Backward-compatible API. Resolves after queue acceptance or an intentional skip, not recipient delivery. */
@@ -125,7 +127,10 @@ export class NotificationService {
       throw new BadRequestException("jobId must be non-empty, at most 200 characters, and must not contain ':'");
     }
     if (options.jobId) {
-      if (await this.getQueue(channel).getJob(jobId)) return { accepted: true, status: "queued", jobId };
+      const existingJob = await this.getQueue(channel).getJob(jobId);
+      if (existingJob) {
+        return { accepted: true, status: "queued", jobId };
+      }
       const previousLog = await this.logRepository?.findByJobId(jobId);
       const previouslyPublished = previousLog && (
         previousLog.status === NotificationStatus.SENT ||
@@ -133,7 +138,9 @@ export class NotificationService {
         previousLog.status === NotificationStatus.SKIPPED ||
         (previousLog.status === NotificationStatus.FAILED && !previousLog.errorMessage?.startsWith("Enqueue failed:"))
       );
-      if (previouslyPublished) return { accepted: true, status: "queued", jobId };
+      if (previouslyPublished) {
+        return { accepted: true, status: "queued", jobId };
+      }
     }
     const skipReason = await this.runPreflightChecks(channel, message);
     if (skipReason) {
@@ -167,7 +174,9 @@ export class NotificationService {
       throw new NotFoundException(`Failed notification job '${failedJobId}' was not found in channel '${channel}'`);
     }
     const state = await failedJob.getState();
-    if (state !== "failed") throw new BadRequestException(`Job '${failedJobId}' is '${state}', not failed`);
+    if (state !== "failed") {
+      throw new BadRequestException(`Job '${failedJobId}' is '${state}', not failed`);
+    }
 
     const replayMessage: NotificationMessage = {
       ...failedJob.data.message,
@@ -193,7 +202,9 @@ export class NotificationService {
     const worker = async (): Promise<void> => {
       while (true) {
         const index = nextIndex++;
-        if (index >= requests.length) return;
+        if (index >= requests.length) {
+          return;
+        }
         try {
           const result = await this.sendWithResult(requests[index].channel, requests[index].message);
           results[index] = { index, accepted: result.accepted, result };
@@ -216,7 +227,9 @@ export class NotificationService {
   public async sendBatchFast(
     requests: NotificationRequest[],
   ): Promise<NotificationBulkResult[]> {
-    if (!requests || requests.length === 0) return [];
+    if (!requests || requests.length === 0) {
+      return [];
+    }
 
     const results = new Array<NotificationBulkResult>(requests.length);
     const channelBatches = new Map<
@@ -333,19 +346,34 @@ export class NotificationService {
   }
 
   private async runPreflightChecks(channel: ChannelType, message: NotificationMessage): Promise<NotificationSkipReason | null> {
-    if (message.expiresAt && new Date(message.expiresAt) <= new Date()) return NotificationSkipReason.EXPIRED;
-    if (this.preferenceRepository && await this.preferenceRepository.isOptedOut(message.recipientId, channel, message.category)) {
-      return NotificationSkipReason.OPTED_OUT;
+    if (message.expiresAt && new Date(message.expiresAt) <= new Date()) {
+      return NotificationSkipReason.EXPIRED;
     }
-    if (this.rateLimiter && !await this.rateLimiter.isAllowed(message.recipientId, channel)) {
-      return NotificationSkipReason.RATE_LIMITED;
+    if (this.preferenceRepository) {
+      const isOptedOut = await this.preferenceRepository.isOptedOut(
+        message.recipientId,
+        channel,
+        message.category,
+      );
+      if (isOptedOut) {
+        return NotificationSkipReason.OPTED_OUT;
+      }
+    }
+    if (this.rateLimiter) {
+      const isAllowed = await this.rateLimiter.isAllowed(message.recipientId, channel);
+      if (!isAllowed) {
+        return NotificationSkipReason.RATE_LIMITED;
+      }
     }
     if (message.idempotencyKey && this.dedupStore) {
       const key = this.createScopedIdempotencyKey(channel, message);
       const ttlMs = message.expiresAt
         ? Math.max(1, new Date(message.expiresAt).getTime() - Date.now())
         : undefined;
-      if (!await this.dedupStore.acquireIdempotency(key, ttlMs)) return NotificationSkipReason.DUPLICATE;
+      const acquired = await this.dedupStore.acquireIdempotency(key, ttlMs);
+      if (!acquired) {
+        return NotificationSkipReason.DUPLICATE;
+      }
     }
     return null;
   }
@@ -354,15 +382,19 @@ export class NotificationService {
     // 1. Explicit scheduledAt date takes highest priority
     if (message.scheduledAt) {
       const diff = new Date(message.scheduledAt).getTime() - Date.now();
-      if (diff > 0) return diff;
+      if (diff > 0) {
+        return diff;
+      }
     }
 
     // 2. Quiet Hours check for non-urgent notifications (only if priority is NORMAL or LOW)
     const priority = message.priority ?? NotificationPriority.NORMAL;
     const isUrgent = priority === NotificationPriority.HIGH || priority === NotificationPriority.CRITICAL;
     if (!isUrgent && message.quietHours) {
-      const delay = this.calculateQuietHoursDelay(message.quietHours);
-      if (delay > 0) return delay;
+     const delay = this.calculateQuietHoursDelay(message.quietHours);
+      if (delay > 0) {
+        return delay;
+      }
     }
 
     return undefined;
@@ -450,7 +482,9 @@ export class NotificationService {
           });
         }
         logCreated = true;
-        if (!existingLog) await this.logRepository.updateByJobId(jobId, { status: NotificationStatus.QUEUED });
+        if (!existingLog) {
+          await this.logRepository.updateByJobId(jobId, { status: NotificationStatus.QUEUED });
+        }
       }
 
       await queue.add(
@@ -536,7 +570,9 @@ export class NotificationService {
     try {
       const queueToken = getQueueToken(`send-notification-${channel}`);
       const queue = this.moduleRef.get<Queue<NotificationJobData>>(queueToken, { strict: false });
-      if (queue) return queue;
+      if (queue) {
+        return queue;
+      }
     } catch {
       // Fall back to the shared queue when a channel-specific queue is not registered.
     }

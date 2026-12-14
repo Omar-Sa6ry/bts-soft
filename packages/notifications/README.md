@@ -1,12 +1,27 @@
 # @bts-soft/notifications
 
+[![npm version](https://img.shields.io/npm/v/@bts-soft/notifications?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/notifications)
+[![npm downloads](https://img.shields.io/npm/dm/@bts-soft/notifications?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/notifications)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20.17.0-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![NestJS](https://img.shields.io/badge/NestJS-%3E%3D11.0.0-E0234E?style=flat-square&logo=nestjs&logoColor=white)](https://nestjs.com)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](https://opensource.org/licenses/MIT)
+
+**Author:** Omar Sabry — Backend Software Engineer  
+**Connect:** [Portfolio](https://omarsabry.vercel.app/) | [npm | Profile](https://www.npmjs.com/~omarsabry) | [GitHub](https://github.com/Omar-Sa6ry) | [Omar Sabry | LinkedIn](https://www.linkedin.com/in/engomarsabry/)
+
 An enterprise-grade, distributed multi-channel notification engine for NestJS applications. Built adhering to high-throughput, fault-tolerant distributed system architectures, this package orchestrates delivery across 13 distinct communication channels, multi-tier provider fallbacks, category-based user preference filtering, timezone-aware quiet hours scheduling, cryptographic idempotency deduplication, distributed circuit breakers, dead-letter queue management, and delivery receipts (DLR) processing.
 
 ---
 
 ## Architectural Overview
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Omar-Sa6ry/bts-soft/main/packages/notifications/assets/notifications-architecture.gif" alt="@bts-soft/notifications Architecture" width="100%" />
+</p>
+
 The notification subsystem is split into two asynchronous execution stages:
+
 1. **Synchronous Ingestion & Pre-flight Validation Pipeline**: Enforces request freshness, deduplication checks, user preference filtering, distributed rate limits, and scheduling delay calculations before publishing jobs to Redis-backed queues.
 2. **Asynchronous Worker Execution & Resilient Dispatch Pipeline**: Consumes channel-partitioned BullMQ queues, compiles localized templates, manages external HTTP/SDK connections using SSRF-safe connection agents, trips circuit breakers during downstream outages, and delegates to secondary fallback providers upon transient failure.
 
@@ -45,21 +60,21 @@ Client Application
 
 ## Supported Channels & Providers
 
-| Channel | Core Providers / Integrations | Primary Capabilities |
-| :--- | :--- | :--- |
-| **Email** | AWS SES, Twilio SendGrid, Nodemailer (SMTP) | Multi-provider failover, HTML/text multipart, attachments, custom headers. |
-| **SMS** | Twilio SMS, Vonage (Nexmo), SMS Misr | E.164 normalization, regional fallback chains, alpha sender IDs. |
-| **Push** | Firebase Cloud Messaging (FCM) | Topic broadcasting, token unicast, Android/APNs payload configuration. |
-| **Web Push** | Native Web Push (VAPID / RFC 8291) | Direct browser push notifications with encrypted payloads. |
-| **OneSignal** | OneSignal REST API | Unified mobile and web push with external user ID targeting. |
-| **WhatsApp** | Twilio Messaging API | Sandbox and production WhatsApp messaging, media URL attachments. |
-| **Telegram** | Telegram Bot API | Direct user messaging, Markdown/HTML formatting, bi-directional webhook linking. |
-| **Discord** | Discord Webhooks API | Rich embed formatting, custom bot avatars, username overrides. |
-| **Slack** | Slack Webhooks & Web API (`chat.postMessage`) | Block Kit layouts, channel selection, token and webhook dispatch. |
-| **Microsoft Teams** | Office 365 / Power Automate Incoming Webhooks | Adaptive Cards and legacy MessageCard payloads. |
-| **Facebook Messenger**| Meta Graph Send API | Page scoped IDs (PSID), messaging tags, action buttons. |
-| **In-App** | Pusher Channels | Real-time WebSocket broadcasting to private and presence channels. |
-| **Webhook** | Generic HTTP / HTTPS Webhooks | HMAC SHA-256 payload signing, SSRF validation, configurable timeouts. |
+| Channel                | Core Providers / Integrations                 | Primary Capabilities                                                             |
+| :--------------------- | :-------------------------------------------- | :------------------------------------------------------------------------------- |
+| **Email**              | AWS SES, Twilio SendGrid, Nodemailer (SMTP)   | Multi-provider failover, HTML/text multipart, attachments, custom headers.       |
+| **SMS**                | Twilio SMS, Vonage (Nexmo), SMS Misr          | E.164 normalization, regional fallback chains, alpha sender IDs.                 |
+| **Push**               | Firebase Cloud Messaging (FCM)                | Topic broadcasting, token unicast, Android/APNs payload configuration.           |
+| **Web Push**           | Native Web Push (VAPID / RFC 8291)            | Direct browser push notifications with encrypted payloads.                       |
+| **OneSignal**          | OneSignal REST API                            | Unified mobile and web push with external user ID targeting.                     |
+| **WhatsApp**           | Twilio Messaging API                          | Sandbox and production WhatsApp messaging, media URL attachments.                |
+| **Telegram**           | Telegram Bot API                              | Direct user messaging, Markdown/HTML formatting, bi-directional webhook linking. |
+| **Discord**            | Discord Webhooks API                          | Rich embed formatting, custom bot avatars, username overrides.                   |
+| **Slack**              | Slack Webhooks & Web API (`chat.postMessage`) | Block Kit layouts, channel selection, token and webhook dispatch.                |
+| **Microsoft Teams**    | Office 365 / Power Automate Incoming Webhooks | Adaptive Cards and legacy MessageCard payloads.                                  |
+| **Facebook Messenger** | Meta Graph Send API                           | Page scoped IDs (PSID), messaging tags, action buttons.                          |
+| **In-App**             | Pusher Channels                               | Real-time WebSocket broadcasting to private and presence channels.               |
+| **Webhook**            | Generic HTTP / HTTPS Webhooks                 | HMAC SHA-256 payload signing, SSRF validation, configurable timeouts.            |
 
 ---
 
@@ -78,17 +93,21 @@ npm install @bts-soft/notifications
 Import `NotificationModule` into your root module. You can register custom infrastructure adapters such as durable notification repositories, deduplication stores, or outbox storage using `NotificationModule.register()`:
 
 ```typescript
-import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { BullModule } from '@nestjs/bullmq';
-import { NotificationModule, InMemoryNotificationLogRepository, NOTIFICATION_LOG_REPOSITORY } from '@bts-soft/notifications';
+import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
+import { BullModule } from "@nestjs/bullmq";
+import {
+  NotificationModule,
+  InMemoryNotificationLogRepository,
+  NOTIFICATION_LOG_REPOSITORY,
+} from "@bts-soft/notifications";
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     BullModule.forRoot({
       connection: {
-        host: process.env.REDIS_HOST || '127.0.0.1',
+        host: process.env.REDIS_HOST || "127.0.0.1",
         port: Number(process.env.REDIS_PORT) || 6379,
       },
     }),
@@ -178,55 +197,60 @@ PUSHER_CLUSTER=eu
 
 When dispatching critical messages, providers are evaluated hierarchically. If the primary provider fails due to a network interruption or downstream HTTP 5xx error, the channel automatically invokes fallback providers without requeuing or losing job state. If the error is a 4xx validation or client error (such as an invalid recipient format), failover is skipped and the job fails immediately to avoid duplicate errors.
 
-* **Email Failover Order**: AWS SES -> Twilio SendGrid -> Nodemailer (SMTP).
-* **SMS Failover Order**: Twilio SMS -> Vonage SMS -> SMS Misr.
+- **Email Failover Order**: AWS SES -> Twilio SendGrid -> Nodemailer (SMTP).
+- **SMS Failover Order**: Twilio SMS -> Vonage SMS -> SMS Misr.
 
 ### 2. Category Preferences & Legal Opt-Out Scoping
 
 Every notification is marked with a `NotificationCategory`:
-* `TRANSACTIONAL`: Critical invoices, verification codes, OTPs, order updates.
-* `SECURITY`: Password reset requests, login alerts, two-factor authentication.
-* `SYSTEM`: Maintenance windows, service terms updates.
-* `MARKETING`: Promotional campaigns, newsletters, discount offers.
-* `COMMUNITY`: Chat mentions, forum replies, social activity.
+
+- `TRANSACTIONAL`: Critical invoices, verification codes, OTPs, order updates.
+- `SECURITY`: Password reset requests, login alerts, two-factor authentication.
+- `SYSTEM`: Maintenance windows, service terms updates.
+- `MARKETING`: Promotional campaigns, newsletters, discount offers.
+- `COMMUNITY`: Chat mentions, forum replies, social activity.
 
 Under compliance frameworks (such as GDPR and CAN-SPAM), recipients may opt out of `MARKETING`, `SYSTEM`, or `COMMUNITY` categories. In contrast, `TRANSACTIONAL` and `SECURITY` messages are enforced by architecture and cannot be suppressed by user opt-out flags.
 
 ```typescript
 await notificationService.send(ChannelType.EMAIL, {
-  recipientId: 'user@example.com',
+  recipientId: "user@example.com",
   category: NotificationCategory.TRANSACTIONAL, // Bypasses opt-out checks
-  subject: 'Order Confirmation',
-  body: 'Your order #10892 has been confirmed.',
+  subject: "Order Confirmation",
+  body: "Your order #10892 has been confirmed.",
 });
 ```
 
 ### 3. Quiet Hours & Scheduling
 
 Notifications marked as non-urgent can be held during quiet hours defined in the recipient's preference record:
-* Takes into account the recipient's local `timezone` (e.g. `Africa/Cairo`, `America/New_York`).
-* Evaluates start and end windows (e.g., `22:00` to `08:00`).
-* Calculates the exact delay in milliseconds and defers queue processing using BullMQ job delays.
-* Critical categories (`TRANSACTIONAL`, `SECURITY`) or messages with `priority: NotificationPriority.HIGH` automatically bypass quiet hours.
+
+- Takes into account the recipient's local `timezone` (e.g. `Africa/Cairo`, `America/New_York`).
+- Evaluates start and end windows (e.g., `22:00` to `08:00`).
+- Calculates the exact delay in milliseconds and defers queue processing using BullMQ job delays.
+- Critical categories (`TRANSACTIONAL`, `SECURITY`) or messages with `priority: NotificationPriority.HIGH` automatically bypass quiet hours.
 
 ### 4. Idempotency & Exactly-Once Delivery
 
 Duplicate dispatch attempts caused by network retries or distributed races are prevented using atomic distributed deduplication.
 When an `idempotencyKey` is provided:
-* The store atomically checks and sets the key in Redis with a configurable TTL.
-* Recipient identifiers are hashed before storage to maintain privacy.
-* If a duplicate key is presented, the job is marked as `SKIPPED` with reason `DUPLICATE`, and the existing job ID is returned without duplicate dispatch.
+
+- The store atomically checks and sets the key in Redis with a configurable TTL.
+- Recipient identifiers are hashed before storage to maintain privacy.
+- If a duplicate key is presented, the job is marked as `SKIPPED` with reason `DUPLICATE`, and the existing job ID is returned without duplicate dispatch.
 
 ### 5. SSRF Defense & Secure HTTP Dispatch
 
 For channels interacting with external URLs (such as Webhooks and Discord):
-* `SafeAgentFactory` validates IP addresses during the DNS resolution stage immediately prior to opening TCP sockets.
-* Private network ranges (RFC 1918), loopback interfaces (`127.0.0.0/8`, `::1`), link-local metadata addresses (`169.254.169.254`), and carrier-grade NAT blocks are denied.
-* Protects against Time-Of-Check To Time-Of-Use (TOCTOU) DNS rebinding attacks.
+
+- `SafeAgentFactory` validates IP addresses during the DNS resolution stage immediately prior to opening TCP sockets.
+- Private network ranges (RFC 1918), loopback interfaces (`127.0.0.0/8`, `::1`), link-local metadata addresses (`169.254.169.254`), and carrier-grade NAT blocks are denied.
+- Protects against Time-Of-Check To Time-Of-Use (TOCTOU) DNS rebinding attacks.
 
 ### 6. Transactional Outbox Relay
 
 For mission-critical operations where notification enqueuing must participate in database transactions:
+
 1. Persist the notification event inside your transactional database using your `INotificationOutboxRepository`.
 2. `NotificationOutboxRelay.drainOnce()` claims unhandled batches atomically with a lease duration.
 3. Successfully dispatched messages are marked as enqueued; failed dispatches are scheduled for exponential retry or routed to dead-letter storage.
@@ -237,7 +261,7 @@ For mission-critical operations where notification enqueuing must participate in
 export class NotificationCronService {
   constructor(private readonly outboxRelay: NotificationOutboxRelay) {}
 
-  @Cron('*/10 * * * * *')
+  @Cron("*/10 * * * * *")
   async handleOutboxSweep() {
     await this.outboxRelay.drainOnce({
       batchSize: 100,
@@ -254,16 +278,18 @@ export class NotificationCronService {
 The package includes `NotificationDeliveryReceiptService` to handle asynchronous webhooks from downstream communication providers (such as Twilio SMS delivery reports or SendGrid bounce webhooks).
 
 ```typescript
-@Controller('webhooks/notifications')
+@Controller("webhooks/notifications")
 export class NotificationCallbackController {
-  constructor(private readonly dlrService: NotificationDeliveryReceiptService) {}
+  constructor(
+    private readonly dlrService: NotificationDeliveryReceiptService,
+  ) {}
 
-  @Post('twilio')
+  @Post("twilio")
   async handleTwilioDlr(@Body() body: any) {
     await this.dlrService.processReceipt({
-      provider: 'twilio',
+      provider: "twilio",
       providerMessageId: body.MessageSid,
-      status: body.MessageStatus === 'delivered' ? 'delivered' : 'failed',
+      status: body.MessageStatus === "delivered" ? "delivered" : "failed",
       reason: body.ErrorMessage,
       timestamp: new Date(),
     });
@@ -278,19 +304,19 @@ export class NotificationCallbackController {
 
 For provider-specific setup guides, configuration matrices, and channel options, refer to the documentation in each channel directory:
 
-* [Email Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/mail/README.md)
-* [SMS Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/sms/README.md)
-* [WhatsApp Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/whatsapp/README.md)
-* [Telegram Bot Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/telegram/README.md)
-* [Firebase Cloud Messaging Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/firebase/README.md)
-* [Native Web Push Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/webpush/README.md)
-* [OneSignal Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/onesignal/README.md)
-* [Discord Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/discord/README.md)
-* [Slack Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/slack/README.md)
-* [Microsoft Teams Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/teams/README.md)
-* [Facebook Messenger Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/messenger/README.md)
-* [In-App Pusher Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/inapp/README.md)
-* [Generic Webhook Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/webhook/README.md)
+- [Email Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/mail/README.md)
+- [SMS Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/sms/README.md)
+- [WhatsApp Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/whatsapp/README.md)
+- [Telegram Bot Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/telegram/README.md)
+- [Firebase Cloud Messaging Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/firebase/README.md)
+- [Native Web Push Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/webpush/README.md)
+- [OneSignal Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/onesignal/README.md)
+- [Discord Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/discord/README.md)
+- [Slack Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/slack/README.md)
+- [Microsoft Teams Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/teams/README.md)
+- [Facebook Messenger Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/messenger/README.md)
+- [In-App Pusher Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/inapp/README.md)
+- [Generic Webhook Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/webhook/README.md)
 
 ---
 
@@ -313,6 +339,15 @@ npm run test:e2e:local
 ```
 
 ---
+
+## Author and Links
+
+Built and maintained by **Omar Sabry** (Backend Software Engineer).
+
+- **Portfolio:** [https://omarsabry.vercel.app/](https://omarsabry.vercel.app/)
+- **npm:** [npm | Profile](https://www.npmjs.com/~omarsabry)
+- **GitHub:** [https://github.com/Omar-Sa6ry](https://github.com/Omar-Sa6ry)
+- **LinkedIn:** [Omar Sabry | LinkedIn](https://www.linkedin.com/in/engomarsabry/)
 
 ## License
 

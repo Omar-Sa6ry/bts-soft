@@ -1,4 +1,4 @@
-# @bts-soft/core
+﻿# @bts-soft/core
 
 [![npm version](https://img.shields.io/npm/v/@bts-soft/core?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/core)
 [![npm downloads](https://img.shields.io/npm/dm/@bts-soft/core?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/core)
@@ -7,23 +7,23 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](https://opensource.org/licenses/MIT)
 
-**Author:** Omar Sabry — Back-End Engineer  
+**Author:** Omar Sabry â€” Backend Software Engineer  
 **Connect:** [Portfolio](https://omarsabry.vercel.app/) | [npm | Profile](https://www.npmjs.com/~omarsabry) | [GitHub](https://github.com/Omar-Sa6ry) | [Omar Sabry | LinkedIn](https://www.linkedin.com/in/engomarsabry/)
 
 ---
 
 ## Overview
 
-`@bts-soft/core` (`v3.4.0`) is the unified meta-package for the BTS Soft NestJS infrastructure ecosystem. It consolidates four core, production-tested packages into a single installation and a single import entry point, eliminating version drift, peer-dependency conflicts, and repetitive boilerplate across microservices and monorepos.
+`@bts-soft/core` (`v3.4.4`) is the unified meta-package for the BTS Soft NestJS infrastructure ecosystem. It consolidates four core, production-tested packages into a single installation and a single import entry point, eliminating version drift, peer-dependency conflicts, and repetitive boilerplate across microservices and monorepos.
 
 Installing `@bts-soft/core` gives you immediate, typed access to:
 
-| Package | Version | Purpose |
-| :--- | :--- | :--- |
-| [@bts-soft/validation](https://www.npmjs.com/package/@bts-soft/validation) | `1.3.3` | Composite DTO validation decorators, custom `ValidationPipe`, word transformations, and configurable rate limiting for REST and GraphQL. |
-| [@bts-soft/cache](https://www.npmjs.com/package/@bts-soft/cache) | `1.2.3` | NestJS Redis abstraction layer with `RedisService` facade, `CacheManager` integration, health checks, and observability. |
-| [@bts-soft/notifications](https://www.npmjs.com/package/@bts-soft/notifications) | `2.1.9` | Multi-channel notification engine powered by BullMQ, supporting 13 channels, circuit breakers, DLQ, outbox relay, deduplication, and i18n templates. |
-| [@bts-soft/common](https://www.npmjs.com/package/@bts-soft/common) | `1.6.3` | Shared NestJS utilities: ORM-agnostic base entities, REST/GraphQL response formatters, SQL injection protection, logging, throttling, i18n, and resilience. |
+| Package                                                                          | Version | Purpose                                                                                                                                                     |
+| :------------------------------------------------------------------------------- | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [@bts-soft/validation](https://www.npmjs.com/package/@bts-soft/validation)       | `1.3.3` | Composite DTO validation decorators, custom `ValidationPipe`, word transformations, and configurable rate limiting for REST and GraphQL.                    |
+| [@bts-soft/cache](https://www.npmjs.com/package/@bts-soft/cache)                 | `1.2.3` | NestJS Redis abstraction layer with `RedisService` facade, `CacheManager` integration, health checks, and observability.                                    |
+| [@bts-soft/notifications](https://www.npmjs.com/package/@bts-soft/notifications) | `2.1.9` | Multi-channel notification engine powered by BullMQ, supporting 13 channels, circuit breakers, DLQ, outbox relay, deduplication, and i18n templates.        |
+| [@bts-soft/common](https://www.npmjs.com/package/@bts-soft/common)               | `1.6.3` | Shared NestJS utilities: ORM-agnostic base entities, REST/GraphQL response formatters, SQL injection protection, logging, throttling, i18n, and resilience. |
 
 > **Note:** `@bts-soft/upload` is maintained as a standalone package and is intentionally excluded from `@bts-soft/core` so applications that do not require media/chunked upload pipelines remain lightweight.
 
@@ -39,19 +39,7 @@ Installing `@bts-soft/core` gives you immediate, typed access to:
    - [Notification Delivery Pipeline](#notification-delivery-pipeline)
    - [Core Design Principles](#core-design-principles)
    - [Symbol Disambiguation](#symbol-disambiguation)
-4. [Package 1: @bts-soft/validation](#package-1-bts-softvalidation)
-   - [Custom ValidationPipe](#custom-validationpipe)
-   - [Composite DTO Validation Decorators](#composite-dto-validation-decorators)
-   - [String & Word Transformations](#string--word-transformations)
-   - [Rate Limiter Guard](#rate-limiter-guard)
-   - [REST and GraphQL DTO Examples](#rest-and-graphql-dto-examples)
-5. [Package 2: @bts-soft/cache](#package-2-bts-softcache)
-   - [Module Registration](#module-registration)
-   - [RedisService Facade](#redisservice-facade)
-   - [Configuration and Client Factory](#configuration-and-client-factory)
-   - [Health Checks](#health-checks)
-   - [Observability and Metrics](#observability-and-metrics)
-6. [Package 3: @bts-soft/notifications](#package-3-bts-softnotifications)
+4. [Package 1: @bts-soft/notifications](#package-1-bts-softnotifications)
    - [Supported Channels and Providers](#supported-channels-and-providers)
    - [Module Setup and Queue Processing](#module-setup-and-queue-processing)
    - [Channel Registry and Factory](#channel-registry-and-factory)
@@ -63,6 +51,18 @@ Installing `@bts-soft/core` gives you immediate, typed access to:
    - [Telegram Bot Integration](#telegram-bot-integration)
    - [SSRF Protection](#ssrf-protection)
    - [Lifecycle Observers](#lifecycle-observers)
+5. [Package 2: @bts-soft/cache](#package-2-bts-softcache)
+   - [Module Registration](#module-registration)
+   - [RedisService Facade](#redisservice-facade)
+   - [Configuration and Client Factory](#configuration-and-client-factory)
+   - [Health Checks](#health-checks)
+   - [Observability and Metrics](#observability-and-metrics)
+6. [Package 3: @bts-soft/validation](#package-3-bts-softvalidation)
+   - [Custom ValidationPipe](#custom-validationpipe)
+   - [Composite DTO Validation Decorators](#composite-dto-validation-decorators)
+   - [String & Word Transformations](#string--word-transformations)
+   - [Rate Limiter Guard](#rate-limiter-guard)
+   - [REST and GraphQL DTO Examples](#rest-and-graphql-dto-examples)
 7. [Package 4: @bts-soft/common](#package-4-bts-softcommon)
    - [Agnostic Bases and ORM Adapters](#agnostic-bases-and-orm-adapters)
    - [Interceptors](#interceptors)
@@ -102,11 +102,11 @@ Without a unified meta-package, teams end up manually aligning versions across m
 
 ### Minimum Runtime Requirements
 
-| Requirement | Version |
-| :--- | :--- |
-| Node.js | `>= 20.17.0` |
-| npm | `>= 10.0.0` |
-| NestJS (`@nestjs/common`, `@nestjs/core`) | `>= 11.0.0` |
+| Requirement                               | Version      |
+| :---------------------------------------- | :----------- |
+| Node.js                                   | `>= 20.17.0` |
+| npm                                       | `>= 10.0.0`  |
+| NestJS (`@nestjs/common`, `@nestjs/core`) | `>= 11.0.0`  |
 
 ### Install
 
@@ -123,7 +123,7 @@ npm install @nestjs/common @nestjs/core
 ### Quickstart
 
 ```typescript
-import { Module } from '@nestjs/common';
+import { Module } from "@nestjs/common";
 import {
   ConfigModule,
   RedisModule,
@@ -131,7 +131,7 @@ import {
   GraphqlModule,
   NotificationModule,
   TranslationModule,
-} from '@bts-soft/core';
+} from "@bts-soft/core";
 
 @Module({
   imports: [
@@ -252,7 +252,7 @@ NotificationService.send()
 2. **ORM Agnosticism:**
    `@bts-soft/common` provides `AgnosticEntity` and `AgnosticResponse` alongside dedicated adapters for Prisma, TypeORM, Sequelize, and Mongoose. Heavy ORM peer dependencies are isolated behind sub-path exports so you only load what you use.
 3. **Resilience by Default:**
-   Critical paths—especially external notification delivery—are protected by circuit breakers, exponential-backoff retries, dead-letter queues (DLQ), transactional outbox relays, and Redis-backed deduplication.
+   Critical pathsâ€”especially external notification deliveryâ€”are protected by circuit breakers, exponential-backoff retries, dead-letter queues (DLQ), transactional outbox relays, and Redis-backed deduplication.
 4. **Observability First:**
    Structured request-context logging (`LoggerService`, `RequestContext`), Redis observability hooks (`RedisObservabilityService`), and notification lifecycle observers (`LoggingNotificationObserver`, `NotificationMetricsObserver`) are built in.
 
@@ -264,12 +264,193 @@ Both `@bts-soft/validation` and `@bts-soft/notifications` define a `RateLimiterC
 import {
   RateLimiterConfig, // From @bts-soft/validation
   NotificationRateLimiterConfig, // Type alias for RateLimiterConfig from @bts-soft/notifications
-} from '@bts-soft/core';
+} from "@bts-soft/core";
 ```
 
 ---
 
-## Package 1: @bts-soft/validation
+## Package 1: @bts-soft/notifications
+
+`@bts-soft/notifications` (`v2.1.9`) is an enterprise-grade, multi-channel notification engine built on BullMQ, supporting synchronous and queued asynchronous delivery, templates, i18n, and full fault tolerance.
+
+### Supported Channels and Providers
+
+`@bts-soft/notifications` supports **13 channels** out of the box:
+
+| Category    | Channel            | Supported Providers / Integrations                                                                     |
+| :---------- | :----------------- | :----------------------------------------------------------------------------------------------------- |
+| **Email**   | `MailChannel`      | `NodemailerProvider` (SMTP), `SesMailProvider` (`@aws-sdk/client-ses`), `TwilioMailProvider`           |
+| **SMS**     | `SmsChannel`       | `TwilioSmsProvider`, `VonageSmsProvider`, `SmsMisrProvider`                                            |
+| **Push**    | `FirebaseChannel`  | Firebase Cloud Messaging (`firebase-admin`)                                                            |
+| **Push**    | `OneSignalChannel` | OneSignal (`@onesignal/node-onesignal`)                                                                |
+| **Push**    | `WebPushChannel`   | Web Push VAPID (`web-push`)                                                                            |
+| **In-App**  | `InAppChannel`     | `PusherInAppProvider` (`pusher`)                                                                       |
+| **Chat**    | `TelegramChannel`  | Telegram Bot API (`node-telegram-bot-api`) + `TelegramModule`, `TelegramService`, `TelegramController` |
+| **Chat**    | `WhatsAppChannel`  | WhatsApp Business API                                                                                  |
+| **Chat**    | `DiscordChannel`   | Discord Webhooks / Bot                                                                                 |
+| **Chat**    | `TeamsChannel`     | Microsoft Teams Webhooks                                                                               |
+| **Chat**    | `SlackChannel`     | Slack Webhooks / API                                                                                   |
+| **Chat**    | `MessengerChannel` | Facebook Messenger                                                                                     |
+| **Webhook** | `WebhookChannel`   | Custom HTTP Webhooks with SSRF protection                                                              |
+
+### Module Setup and Queue Processing
+
+`NotificationModule` wires up `NotificationService`, `NotificationProcessor`, and `NotificationProcessors` with `@nestjs/bullmq` and `bullmq`:
+
+```typescript
+import { Injectable } from "@nestjs/common";
+import {
+  NotificationService,
+  ChannelType,
+  NotificationPriority,
+} from "@bts-soft/core";
+
+@Injectable()
+export class OrderNotificationService {
+  constructor(private readonly notifications: NotificationService) {}
+
+  async sendOrderConfirmation(email: string, orderId: string, total: number) {
+    return this.notifications.send({
+      channel: ChannelType.EMAIL,
+      recipient: email,
+      subject: `Order #${orderId} Confirmed`,
+      template: "order-confirmation",
+      context: { orderId, total },
+      priority: NotificationPriority.HIGH,
+    });
+  }
+}
+```
+
+### Channel Registry and Factory
+
+- **`ChannelRegistry`**: Central registry mapping `ChannelType` enums to active `INotificationChannel` instances.
+- **`NotificationChannelFactory`**: Instantiates and configures channels dynamically based on environment/module configuration.
+
+### Templating and Internationalization
+
+- **`TemplateService`**: Compiles Handlebars templates (`handlebars`) and caches compiled templates in an internal `LRUCache` for high-throughput rendering.
+- **`II18nService` / `nestjs-i18n`**: Resolves localized subjects and body content based on recipient locale.
+
+### Circuit Breaker and Fault Tolerance
+
+`CircuitBreakerService` backed by `RedisCircuitBreakerStore` (`ICircuitBreakerStore`) protects external providers from cascading failures:
+
+- **CLOSED:** Requests flow normally. Failures are counted.
+- **OPEN:** Once the failure threshold is reached, requests fail fast without calling the external provider.
+- **HALF_OPEN:** After a cooldown window, a limited number of probe requests test whether the provider has recovered.
+
+### Dead-Letter Queue and Delivery Receipts
+
+- **`DeadLetterQueueService` (DLQ):** Captures notifications that exhaust all `RetryPolicy` attempts, preserving payload, error metadata, and timestamps for inspection or replay.
+- **`NotificationDeliveryReceiptService` (DLR):** Tracks provider delivery confirmations and status transitions (`NotificationStatus`).
+
+### Transactional Outbox and Log Retention
+
+- **`NotificationOutboxRelay` & `NotificationOutboxRepository`:** Implements the transactional outbox pattern so notifications are never lost if a database transaction commits but Redis/BullMQ is momentarily unreachable.
+- **`NotificationLogRetentionService`:** Periodically prunes or archives historical `NotificationLog` records according to retention policies.
+
+### Deduplication, Rate Limiting, and User Preferences
+
+- **`RedisDeduplicationStore` (`IDeduplicationStore`):** Prevents duplicate notifications (e.g., double-click or retry storms) within a configurable TTL window.
+- **`RedisRateLimiter` (`IRateLimiter`, `NotificationRateLimiterConfig`):** Throttles outbound notifications per recipient or channel.
+- **`RedisUserPreferenceRepository` (`IUserPreferenceRepository`):** Checks user opt-in/opt-out preferences per `NotificationCategory` and `ChannelType`, recording `NotificationSkipReason` when skipped.
+
+### Telegram Bot Integration
+
+For applications using Telegram, `@bts-soft/notifications` (re-exported via `@bts-soft/core`) includes:
+
+- `TelegramModule`
+- `TelegramService`
+- `TelegramController` (webhook endpoint)
+- `TelegramWebhookDto`
+- `ITelegramUserRepository`
+
+### SSRF Protection
+
+Outbound webhook notifications (`WebhookChannel`) are guarded by:
+
+- **`ssrf-validator`**: Validates target URLs against private, loopback, and link-local IP ranges.
+- **`safe-agent`**: Enforces safe HTTP/HTTPS agent resolution to prevent DNS rebinding and Server-Side Request Forgery.
+
+### Lifecycle Observers
+
+- **`LoggingNotificationObserver`**: Logs dispatch attempts, successes, skips, and failures.
+- **`NotificationMetricsObserver`**: Collects counters and latency metrics for monitoring dashboards.
+
+---
+
+## Package 2: @bts-soft/cache
+
+`@bts-soft/cache` (`v1.2.3`) is a NestJS Redis abstraction layer built on top of `redis`, `cache-manager`, and `cache-manager-ioredis`.
+
+### Module Registration
+
+Register `RedisModule` in your root `AppModule` to make `RedisService`, `RedisHealthIndicator`, and `RedisObservabilityService` available across your application:
+
+```typescript
+import { Module } from "@nestjs/common";
+import { RedisModule } from "@bts-soft/core";
+
+@Module({
+  imports: [RedisModule],
+})
+export class AppModule {}
+```
+
+### RedisService Facade
+
+`RedisService` provides a clean, high-level API for:
+
+- **Key-Value Operations:** `get`, `set` (with TTL), `del`, `exists`, `expire`.
+- **JSON Serialization:** Storing and retrieving structured objects safely.
+- **Pattern Invalidation:** Deleting or scanning keys matching a prefix/pattern (e.g., `user:profile:*`).
+- **Atomic Counters:** Increment/decrement operations for rate limiting and quotas.
+
+```typescript
+import { Injectable } from "@nestjs/common";
+import { RedisService } from "@bts-soft/core";
+
+@Injectable()
+export class UserCacheService {
+  constructor(private readonly redis: RedisService) {}
+
+  async cacheUserProfile(userId: string, profile: Record<string, unknown>) {
+    await this.redis.set(
+      `user:profile:${userId}`,
+      JSON.stringify(profile),
+      3600,
+    );
+  }
+
+  async getUserProfile(userId: string) {
+    const data = await this.redis.get(`user:profile:${userId}`);
+    return data ? JSON.parse(data) : null;
+  }
+
+  async invalidateUserProfile(userId: string) {
+    await this.redis.del(`user:profile:${userId}`);
+  }
+}
+```
+
+### Configuration and Client Factory
+
+- **`RedisConfigService`**: Reads Redis connection settings (`REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, etc.) with sensible defaults.
+- **`RedisClientFactory`**: Manages underlying Redis client instantiation and connection pooling.
+- **`RedisServiceProvider`**: Exposes the configured Redis client to NestJS dependency injection.
+
+### Health Checks
+
+`RedisHealthIndicator` (`redis.health`) integrates with NestJS health check endpoints to verify Redis connectivity and latency for Kubernetes liveness/readiness probes.
+
+### Observability and Metrics
+
+`RedisObservabilityService` and its interfaces (`redisObservability.interface`) emit metrics and lifecycle events for cache hits, misses, errors, and command latency.
+
+---
+
+## Package 3: @bts-soft/validation
 
 `@bts-soft/validation` (`v1.3.3`) provides a complete toolkit for DTO validation, data transformation, custom `ValidationPipe` error formatting, and configurable rate limiting.
 
@@ -278,9 +459,9 @@ import {
 Use the exported custom `ValidationPipe` to enforce strict DTO validation, strip unknown properties (`whitelist: true`), transform payloads to DTO class instances (`transform: true`), and return consistent, structured validation errors across REST and GraphQL:
 
 ```typescript
-import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@bts-soft/core';
-import { AppModule } from './app.module';
+import { NestFactory } from "@nestjs/core";
+import { ValidationPipe } from "@bts-soft/core";
+import { AppModule } from "./app.module";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -292,25 +473,25 @@ bootstrap();
 
 ### Composite DTO Validation Decorators
 
-Instead of stacking 5–10 `class-validator` and `class-transformer` decorators on every DTO property, `@bts-soft/validation` provides 15 composite decorators that bundle validation, transformation, and optionality:
+Instead of stacking 5â€“10 `class-validator` and `class-transformer` decorators on every DTO property, `@bts-soft/validation` provides 15 composite decorators that bundle validation, transformation, and optionality:
 
-| Decorator | Purpose | Typical Use Case |
-| :--- | :--- | :--- |
-| `IdValidate` | Validates entity/resource identifiers (UUID, ULID, or numeric IDs). | Route params, foreign keys (`userId`, `orderId`) |
-| `TextField` | General-purpose text validation with length and trimming rules. | Titles, short labels, notes |
-| `CapitalField` | Validates and transforms text to capitalized format. | Codes, categories, proper nouns |
-| `EmailField` | Validates email format and normalizes casing/whitespace. | User registration, login, contact forms |
-| `PasswordField` | Enforces strong password complexity rules. | Auth DTOs, password reset |
-| `PhoneField` | Validates international phone numbers using `libphonenumber-js`. | User profiles, SMS recipients |
-| `UrlField` | Validates well-formed HTTP/HTTPS URLs. | Webhooks, avatars, external links |
-| `NationalIdField` | Validates national identification number formats. | KYC, identity verification |
-| `NameField` | Validates person/entity names with safe character rules. | `firstName`, `lastName`, `companyName` |
-| `DescriptionField` | Validates longer descriptive text blocks. | Product descriptions, bios |
-| `NumberField` | Validates numeric values, ranges, and type coercion. | Prices, quantities, ages |
-| `DateField` | Validates and transforms date inputs. | Birthdates, scheduling, filters |
-| `BooleanField` | Validates and transforms boolean inputs. | Flags (`isActive`, `acceptTerms`) |
-| `UsernameField` | Validates usernames (allowed characters, length). | Account handles |
-| `EnumField` | Validates values against a TypeScript enum. | Roles, statuses, types |
+| Decorator          | Purpose                                                             | Typical Use Case                                 |
+| :----------------- | :------------------------------------------------------------------ | :----------------------------------------------- |
+| `IdValidate`       | Validates entity/resource identifiers (UUID, ULID, or numeric IDs). | Route params, foreign keys (`userId`, `orderId`) |
+| `TextField`        | General-purpose text validation with length and trimming rules.     | Titles, short labels, notes                      |
+| `CapitalField`     | Validates and transforms text to capitalized format.                | Codes, categories, proper nouns                  |
+| `EmailField`       | Validates email format and normalizes casing/whitespace.            | User registration, login, contact forms          |
+| `PasswordField`    | Enforces strong password complexity rules.                          | Auth DTOs, password reset                        |
+| `PhoneField`       | Validates international phone numbers using `libphonenumber-js`.    | User profiles, SMS recipients                    |
+| `UrlField`         | Validates well-formed HTTP/HTTPS URLs.                              | Webhooks, avatars, external links                |
+| `NationalIdField`  | Validates national identification number formats.                   | KYC, identity verification                       |
+| `NameField`        | Validates person/entity names with safe character rules.            | `firstName`, `lastName`, `companyName`           |
+| `DescriptionField` | Validates longer descriptive text blocks.                           | Product descriptions, bios                       |
+| `NumberField`      | Validates numeric values, ranges, and type coercion.                | Prices, quantities, ages                         |
+| `DateField`        | Validates and transforms date inputs.                               | Birthdates, scheduling, filters                  |
+| `BooleanField`     | Validates and transforms boolean inputs.                            | Flags (`isActive`, `acceptTerms`)                |
+| `UsernameField`    | Validates usernames (allowed characters, length).                   | Account handles                                  |
+| `EnumField`        | Validates values against a TypeScript enum.                         | Roles, statuses, types                           |
 
 ### String & Word Transformations
 
@@ -337,11 +518,11 @@ import {
   UrlField,
   EnumField,
   WordsTransform,
-} from '@bts-soft/core';
+} from "@bts-soft/core";
 
 enum AccountRole {
-  ADMIN = 'ADMIN',
-  CUSTOMER = 'CUSTOMER',
+  ADMIN = "ADMIN",
+  CUSTOMER = "CUSTOMER",
 }
 
 export class CreateAccountDto {
@@ -388,179 +569,6 @@ export class AccountParamsDto {
 
 ---
 
-## Package 2: @bts-soft/cache
-
-`@bts-soft/cache` (`v1.2.3`) is a NestJS Redis abstraction layer built on top of `redis`, `cache-manager`, and `cache-manager-ioredis`.
-
-### Module Registration
-
-Register `RedisModule` in your root `AppModule` to make `RedisService`, `RedisHealthIndicator`, and `RedisObservabilityService` available across your application:
-
-```typescript
-import { Module } from '@nestjs/common';
-import { RedisModule } from '@bts-soft/core';
-
-@Module({
-  imports: [RedisModule],
-})
-export class AppModule {}
-```
-
-### RedisService Facade
-
-`RedisService` provides a clean, high-level API for:
-- **Key-Value Operations:** `get`, `set` (with TTL), `del`, `exists`, `expire`.
-- **JSON Serialization:** Storing and retrieving structured objects safely.
-- **Pattern Invalidation:** Deleting or scanning keys matching a prefix/pattern (e.g., `user:profile:*`).
-- **Atomic Counters:** Increment/decrement operations for rate limiting and quotas.
-
-```typescript
-import { Injectable } from '@nestjs/common';
-import { RedisService } from '@bts-soft/core';
-
-@Injectable()
-export class UserCacheService {
-  constructor(private readonly redis: RedisService) {}
-
-  async cacheUserProfile(userId: string, profile: Record<string, unknown>) {
-    await this.redis.set(`user:profile:${userId}`, JSON.stringify(profile), 3600);
-  }
-
-  async getUserProfile(userId: string) {
-    const data = await this.redis.get(`user:profile:${userId}`);
-    return data ? JSON.parse(data) : null;
-  }
-
-  async invalidateUserProfile(userId: string) {
-    await this.redis.del(`user:profile:${userId}`);
-  }
-}
-```
-
-### Configuration and Client Factory
-
-- **`RedisConfigService`**: Reads Redis connection settings (`REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, etc.) with sensible defaults.
-- **`RedisClientFactory`**: Manages underlying Redis client instantiation and connection pooling.
-- **`RedisServiceProvider`**: Exposes the configured Redis client to NestJS dependency injection.
-
-### Health Checks
-
-`RedisHealthIndicator` (`redis.health`) integrates with NestJS health check endpoints to verify Redis connectivity and latency for Kubernetes liveness/readiness probes.
-
-### Observability and Metrics
-
-`RedisObservabilityService` and its interfaces (`redisObservability.interface`) emit metrics and lifecycle events for cache hits, misses, errors, and command latency.
-
----
-
-## Package 3: @bts-soft/notifications
-
-`@bts-soft/notifications` (`v2.1.9`) is an enterprise-grade, multi-channel notification engine built on BullMQ, supporting synchronous and queued asynchronous delivery, templates, i18n, and full fault tolerance.
-
-### Supported Channels and Providers
-
-`@bts-soft/notifications` supports **13 channels** out of the box:
-
-| Category | Channel | Supported Providers / Integrations |
-| :--- | :--- | :--- |
-| **Email** | `MailChannel` | `NodemailerProvider` (SMTP), `SesMailProvider` (`@aws-sdk/client-ses`), `TwilioMailProvider` |
-| **SMS** | `SmsChannel` | `TwilioSmsProvider`, `VonageSmsProvider`, `SmsMisrProvider` |
-| **Push** | `FirebaseChannel` | Firebase Cloud Messaging (`firebase-admin`) |
-| **Push** | `OneSignalChannel` | OneSignal (`@onesignal/node-onesignal`) |
-| **Push** | `WebPushChannel` | Web Push VAPID (`web-push`) |
-| **In-App** | `InAppChannel` | `PusherInAppProvider` (`pusher`) |
-| **Chat** | `TelegramChannel` | Telegram Bot API (`node-telegram-bot-api`) + `TelegramModule`, `TelegramService`, `TelegramController` |
-| **Chat** | `WhatsAppChannel` | WhatsApp Business API |
-| **Chat** | `DiscordChannel` | Discord Webhooks / Bot |
-| **Chat** | `TeamsChannel` | Microsoft Teams Webhooks |
-| **Chat** | `SlackChannel` | Slack Webhooks / API |
-| **Chat** | `MessengerChannel` | Facebook Messenger |
-| **Webhook** | `WebhookChannel` | Custom HTTP Webhooks with SSRF protection |
-
-### Module Setup and Queue Processing
-
-`NotificationModule` wires up `NotificationService`, `NotificationProcessor`, and `NotificationProcessors` with `@nestjs/bullmq` and `bullmq`:
-
-```typescript
-import { Injectable } from '@nestjs/common';
-import {
-  NotificationService,
-  ChannelType,
-  NotificationPriority,
-} from '@bts-soft/core';
-
-@Injectable()
-export class OrderNotificationService {
-  constructor(private readonly notifications: NotificationService) {}
-
-  async sendOrderConfirmation(email: string, orderId: string, total: number) {
-    return this.notifications.send({
-      channel: ChannelType.EMAIL,
-      recipient: email,
-      subject: `Order #${orderId} Confirmed`,
-      template: 'order-confirmation',
-      context: { orderId, total },
-      priority: NotificationPriority.HIGH,
-    });
-  }
-}
-```
-
-### Channel Registry and Factory
-
-- **`ChannelRegistry`**: Central registry mapping `ChannelType` enums to active `INotificationChannel` instances.
-- **`NotificationChannelFactory`**: Instantiates and configures channels dynamically based on environment/module configuration.
-
-### Templating and Internationalization
-
-- **`TemplateService`**: Compiles Handlebars templates (`handlebars`) and caches compiled templates in an internal `LRUCache` for high-throughput rendering.
-- **`II18nService` / `nestjs-i18n`**: Resolves localized subjects and body content based on recipient locale.
-
-### Circuit Breaker and Fault Tolerance
-
-`CircuitBreakerService` backed by `RedisCircuitBreakerStore` (`ICircuitBreakerStore`) protects external providers from cascading failures:
-- **CLOSED:** Requests flow normally. Failures are counted.
-- **OPEN:** Once the failure threshold is reached, requests fail fast without calling the external provider.
-- **HALF_OPEN:** After a cooldown window, a limited number of probe requests test whether the provider has recovered.
-
-### Dead-Letter Queue and Delivery Receipts
-
-- **`DeadLetterQueueService` (DLQ):** Captures notifications that exhaust all `RetryPolicy` attempts, preserving payload, error metadata, and timestamps for inspection or replay.
-- **`NotificationDeliveryReceiptService` (DLR):** Tracks provider delivery confirmations and status transitions (`NotificationStatus`).
-
-### Transactional Outbox and Log Retention
-
-- **`NotificationOutboxRelay` & `NotificationOutboxRepository`:** Implements the transactional outbox pattern so notifications are never lost if a database transaction commits but Redis/BullMQ is momentarily unreachable.
-- **`NotificationLogRetentionService`:** Periodically prunes or archives historical `NotificationLog` records according to retention policies.
-
-### Deduplication, Rate Limiting, and User Preferences
-
-- **`RedisDeduplicationStore` (`IDeduplicationStore`):** Prevents duplicate notifications (e.g., double-click or retry storms) within a configurable TTL window.
-- **`RedisRateLimiter` (`IRateLimiter`, `NotificationRateLimiterConfig`):** Throttles outbound notifications per recipient or channel.
-- **`RedisUserPreferenceRepository` (`IUserPreferenceRepository`):** Checks user opt-in/opt-out preferences per `NotificationCategory` and `ChannelType`, recording `NotificationSkipReason` when skipped.
-
-### Telegram Bot Integration
-
-For applications using Telegram, `@bts-soft/notifications` (re-exported via `@bts-soft/core`) includes:
-- `TelegramModule`
-- `TelegramService`
-- `TelegramController` (webhook endpoint)
-- `TelegramWebhookDto`
-- `ITelegramUserRepository`
-
-### SSRF Protection
-
-Outbound webhook notifications (`WebhookChannel`) are guarded by:
-- **`ssrf-validator`**: Validates target URLs against private, loopback, and link-local IP ranges.
-- **`safe-agent`**: Enforces safe HTTP/HTTPS agent resolution to prevent DNS rebinding and Server-Side Request Forgery.
-
-### Lifecycle Observers
-
-- **`LoggingNotificationObserver`**: Logs dispatch attempts, successes, skips, and failures.
-- **`NotificationMetricsObserver`**: Collects counters and latency metrics for monitoring dashboards.
-
----
-
 ## Package 4: @bts-soft/common
 
 `@bts-soft/common` (`v1.6.3`) is the standard library for BTS Soft NestJS applications, providing base entities, ORM adapters, GraphQL support, security interceptors, exception filters, and infrastructure modules.
@@ -577,12 +585,12 @@ Outbound webhook notifications (`WebhookChannel`) are guarded by:
 
 ### Interceptors
 
-| Interceptor | Purpose |
-| :--- | :--- |
-| `GeneralResponseInterceptor` | Wraps controller return values in a standardized `ResponseFormatter` envelope. |
-| `SqlInjectionInterceptor` | Inspects incoming request body, query, and params for SQL injection patterns. |
-| `RequestLoggingInterceptor` | Logs incoming requests, HTTP methods, paths, and execution duration using `RequestContext`. |
-| `MainInterceptor` | Composite interceptor combining core request/response handling. |
+| Interceptor                  | Purpose                                                                                     |
+| :--------------------------- | :------------------------------------------------------------------------------------------ |
+| `GeneralResponseInterceptor` | Wraps controller return values in a standardized `ResponseFormatter` envelope.              |
+| `SqlInjectionInterceptor`    | Inspects incoming request body, query, and params for SQL injection patterns.               |
+| `RequestLoggingInterceptor`  | Logs incoming requests, HTTP methods, paths, and execution duration using `RequestContext`. |
+| `MainInterceptor`            | Composite interceptor combining core request/response handling.                             |
 
 ### Exception Filters
 
@@ -626,7 +634,7 @@ Below is a complete example showing how `main.ts` and a feature controller combi
 
 ```typescript
 // main.ts
-import { NestFactory } from '@nestjs/core';
+import { NestFactory } from "@nestjs/core";
 import {
   ValidationPipe,
   RestExceptionFilter,
@@ -634,8 +642,8 @@ import {
   SqlInjectionInterceptor,
   RequestLoggingInterceptor,
   LoggerService,
-} from '@bts-soft/core';
-import { AppModule } from './app.module';
+} from "@bts-soft/core";
+import { AppModule } from "./app.module";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
@@ -657,17 +665,17 @@ bootstrap();
 
 ```typescript
 // users.controller.ts
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post } from "@nestjs/common";
 import {
   Public,
   RedisService,
   NotificationService,
   ChannelType,
   NotificationPriority,
-} from '@bts-soft/core';
-import { CreateAccountDto } from './dto/create-account.dto';
+} from "@bts-soft/core";
+import { CreateAccountDto } from "./dto/create-account.dto";
 
-@Controller('users')
+@Controller("users")
 export class UsersController {
   constructor(
     private readonly redis: RedisService,
@@ -675,7 +683,7 @@ export class UsersController {
   ) {}
 
   @Public()
-  @Post('register')
+  @Post("register")
   async register(@Body() dto: CreateAccountDto) {
     // 1. Cache pending registration state in Redis
     await this.redis.set(`user:pending:${dto.email}`, JSON.stringify(dto), 900);
@@ -684,13 +692,13 @@ export class UsersController {
     await this.notifications.send({
       channel: ChannelType.EMAIL,
       recipient: dto.email,
-      subject: 'Welcome to BTS Soft',
-      template: 'welcome',
+      subject: "Welcome to BTS Soft",
+      template: "welcome",
       context: { name: dto.fullName },
       priority: NotificationPriority.HIGH,
     });
 
-    return { email: dto.email, status: 'registered' };
+    return { email: dto.email, status: "registered" };
   }
 }
 ```
@@ -712,19 +720,19 @@ export class UsersController {
 
 Commonly used environment variables across the bundled modules:
 
-| Variable | Package | Description |
-| :--- | :--- | :--- |
-| `REDIS_HOST` | `@bts-soft/cache` / `notifications` | Redis server hostname (default: `localhost`). |
-| `REDIS_PORT` | `@bts-soft/cache` / `notifications` | Redis server port (default: `6379`). |
-| `REDIS_PASSWORD` | `@bts-soft/cache` / `notifications` | Redis authentication password (optional). |
-| `MAIL_HOST` | `@bts-soft/notifications` | SMTP server host for Nodemailer. |
-| `MAIL_PORT` | `@bts-soft/notifications` | SMTP server port. |
-| `MAIL_USER` / `MAIL_PASS` | `@bts-soft/notifications` | SMTP credentials. |
-| `TWILIO_ACCOUNT_SID` | `@bts-soft/notifications` | Twilio Account SID for SMS/Mail. |
-| `TWILIO_AUTH_TOKEN` | `@bts-soft/notifications` | Twilio Auth Token. |
-| `TELEGRAM_BOT_TOKEN` | `@bts-soft/notifications` | Telegram Bot API token. |
-| `FIREBASE_PROJECT_ID` | `@bts-soft/notifications` | Firebase project ID for FCM push notifications. |
-| `NODE_ENV` | `@bts-soft/common` | Runtime environment (`development`, `production`, `test`). |
+| Variable                  | Package                             | Description                                                |
+| :------------------------ | :---------------------------------- | :--------------------------------------------------------- |
+| `REDIS_HOST`              | `@bts-soft/cache` / `notifications` | Redis server hostname (default: `localhost`).              |
+| `REDIS_PORT`              | `@bts-soft/cache` / `notifications` | Redis server port (default: `6379`).                       |
+| `REDIS_PASSWORD`          | `@bts-soft/cache` / `notifications` | Redis authentication password (optional).                  |
+| `MAIL_HOST`               | `@bts-soft/notifications`           | SMTP server host for Nodemailer.                           |
+| `MAIL_PORT`               | `@bts-soft/notifications`           | SMTP server port.                                          |
+| `MAIL_USER` / `MAIL_PASS` | `@bts-soft/notifications`           | SMTP credentials.                                          |
+| `TWILIO_ACCOUNT_SID`      | `@bts-soft/notifications`           | Twilio Account SID for SMS/Mail.                           |
+| `TWILIO_AUTH_TOKEN`       | `@bts-soft/notifications`           | Twilio Auth Token.                                         |
+| `TELEGRAM_BOT_TOKEN`      | `@bts-soft/notifications`           | Telegram Bot API token.                                    |
+| `FIREBASE_PROJECT_ID`     | `@bts-soft/notifications`           | Firebase project ID for FCM push notifications.            |
+| `NODE_ENV`                | `@bts-soft/common`                  | Runtime environment (`development`, `production`, `test`). |
 
 ---
 
@@ -743,7 +751,7 @@ No. `@bts-soft/common` isolates TypeORM, Sequelize, and Mongoose behind optional
 
 ## Author and Links
 
-Built and maintained by **Omar Sabry** (Back-End Engineer).
+Built and maintained by **Omar Sabry** (Backend Software Engineer).
 
 - **Portfolio:** [https://omarsabry.vercel.app/](https://omarsabry.vercel.app/)
 - **npm:** [npm | Profile](https://www.npmjs.com/~omarsabry)

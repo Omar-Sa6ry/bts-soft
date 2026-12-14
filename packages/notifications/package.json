@@ -1,11 +1,30 @@
 ﻿{
   "name": "@bts-soft/notifications",
-  "version": "2.1.8",
-  "author": "Omar Sabry",
-  "description": "NestJS notifications module supporting email (Nodemailer), SMS (Twilio), push (Firebase), Telegram bot, and BullMQ queue integration.",
+  "version": "2.1.9",
+  "author": {
+    "name": "Omar Sabry",
+    "url": "https://omarsabry.vercel.app/"
+  },
+  "description": "Enterprise NestJS multi-channel notifications engine powered by BullMQ, supporting 13 channels (Email, SMS, Push, In-App, Telegram, WhatsApp, Discord, Teams, Slack, Messenger, Webhooks) with circuit breakers, DLQ, outbox relay, deduplication, and i18n templates.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "license": "MIT",
+  "keywords": [
+    "nestjs",
+    "notifications",
+    "bullmq",
+    "email",
+    "sms",
+    "push",
+    "firebase",
+    "telegram",
+    "whatsapp",
+    "slack",
+    "discord",
+    "circuit-breaker",
+    "dlq",
+    "bts-soft"
+  ],
   "files": [
     "dist",
     "!dist/**/*.spec.*",
@@ -43,7 +62,7 @@
     "web-push": "^3.6.7"
   },
   "peerDependencies": {
-    "@bts-soft/cache": ">=1.1.8",
+    "@bts-soft/cache": ">=1.2.4",
     "@nestjs/common": ">=11.0.0",
     "@nestjs/config": ">=4.0.0",
     "@nestjs/core": ">=11.0.0",
@@ -55,7 +74,7 @@
     }
   },
   "devDependencies": {
-    "@bts-soft/cache": "workspace:*",
+    "@bts-soft/cache": ">=1.2.4",
     "@nestjs/bullmq": "^12.0.0",
     "@nestjs/common": "^12.3.2",
     "@nestjs/config": "^12.0.1",
