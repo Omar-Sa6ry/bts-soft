@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    name: Build & Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all packages
+        run: pnpm run build:all
+
+      - name: Run unit tests (@bts-soft/common)
+        run: pnpm --filter @bts-soft/common exec vitest run src
+
+      - name: Run unit tests (@bts-soft/validation)
+        run: pnpm --filter @bts-soft/validation test
+
+      - name: Run unit tests (@bts-soft/cache)
+        run: pnpm --filter @bts-soft/cache test
+
+      - name: Run unit tests (@bts-soft/notifications)
+        run: pnpm --filter @bts-soft/notifications test
+
+      - name: Run unit tests (@bts-soft/upload)
+        run: pnpm --filter @bts-soft/upload test

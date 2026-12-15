@@ -1,0 +1,77 @@
+name: Publish to npm
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package to publish (or 'all' for all workspace packages)"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - core
+          - common
+          - cache
+          - validation
+          - notifications
+          - upload
+          - root
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all packages
+        run: pnpm run build:all
+
+      - name: Publish selected package(s)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          TARGET="${{ inputs.package || 'all' }}"
+
+          publish_if_new() {
+            PKG_DIR="$1"
+            PKG_NAME=$(node -p "require('./$PKG_DIR/package.json').name")
+            PKG_VER=$(node -p "require('./$PKG_DIR/package.json').version")
+            if npm view "${PKG_NAME}@${PKG_VER}" version >/dev/null 2>&1; then
+              echo "Skipping ${PKG_NAME}@${PKG_VER} (already published on npm)"
+            else
+              echo "Publishing ${PKG_NAME}@${PKG_VER}..."
+              (cd "$PKG_DIR" && npm publish --access public)
+            fi
+          }
+
+          if [ "$TARGET" = "all" ]; then
+            for dir in packages/common packages/cache packages/validation packages/notifications packages/upload packages/core; do
+              publish_if_new "$dir"
+            done
+          elif [ "$TARGET" = "root" ]; then
+            publish_if_new "."
+          else
+            publish_if_new "packages/${TARGET}"
+          fi
