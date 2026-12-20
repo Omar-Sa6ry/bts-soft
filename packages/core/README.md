@@ -22,7 +22,7 @@ Installing `@bts-soft/core` gives you immediate, typed access to:
 | :------------------------------------------------------------------------------- | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [@bts-soft/validation](https://www.npmjs.com/package/@bts-soft/validation)       | `1.3.3` | Composite DTO validation decorators, custom `ValidationPipe`, word transformations, and configurable rate limiting for REST and GraphQL.                    |
 | [@bts-soft/cache](https://www.npmjs.com/package/@bts-soft/cache)                 | `1.2.3` | NestJS Redis abstraction layer with `RedisService` facade, `CacheManager` integration, health checks, and observability.                                    |
-| [@bts-soft/notifications](https://www.npmjs.com/package/@bts-soft/notifications) | `2.1.9` | Multi-channel notification engine powered by BullMQ, supporting 13 channels, circuit breakers, DLQ, outbox relay, deduplication, and i18n templates.        |
+| [@bts-soft/notifications](https://www.npmjs.com/package/@bts-soft/notifications) | `2.2.0` | Multi-channel notification engine powered by BullMQ, supporting 13 channels, circuit breakers, DLQ, outbox relay, deduplication, and i18n templates.        |
 | [@bts-soft/common](https://www.npmjs.com/package/@bts-soft/common)               | `1.6.3` | Shared NestJS utilities: ORM-agnostic base entities, REST/GraphQL response formatters, SQL injection protection, logging, throttling, i18n, and resilience. |
 
 > **Note:** `@bts-soft/upload` is maintained as a standalone package and is intentionally excluded from `@bts-soft/core` so applications that do not require media/chunked upload pipelines remain lightweight.
@@ -271,7 +271,7 @@ import {
 
 ## Package 1: @bts-soft/notifications
 
-`@bts-soft/notifications` (`v2.1.9`) is an enterprise-grade, multi-channel notification engine built on BullMQ, supporting synchronous and queued asynchronous delivery, templates, i18n, and full fault tolerance.
+`@bts-soft/notifications` (`v2.2.0`) is an enterprise-grade, multi-channel notification engine built on BullMQ, supporting synchronous and queued asynchronous delivery, templates, i18n, and full fault tolerance.
 
 ### Supported Channels and Providers
 
@@ -756,6 +756,9 @@ Built and maintained by **Omar Sabry** (Backend Software Engineer).
 - **Portfolio:** [https://omarsabry.vercel.app/](https://omarsabry.vercel.app/)
 - **npm:** [npm | Profile](https://www.npmjs.com/~omarsabry)
 - **GitHub:** [https://github.com/Omar-Sa6ry](https://github.com/Omar-Sa6ry)
-- **LinkedIn:** [Omar Sabry | LinkedIn](https://www.linkedin.com/in/engomarsabry/)
+- **LinkedIn:** [Omar Sabry | LinkedIn](https://www.linkedin.com/in/engomarsabry)
+- **Email:** [omarsabry.dev@gmail.com](mailto:omarsabry.dev@gmail.com)
+- **Phone:** `+201091854368`
+- **WhatsApp:** [https://wa.me/201091854368](https://wa.me/201091854368)
 
 Licensed under the [MIT License](https://opensource.org/licenses/MIT).

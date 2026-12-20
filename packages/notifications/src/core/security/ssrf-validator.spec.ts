@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import * as dns from "dns";
 import { SsrfValidator } from "./ssrf-validator";
 import { NotificationClientError } from "../errors/NotificationError";
 
@@ -28,13 +29,21 @@ describe("SsrfValidator", () => {
   });
 
   it("should allow localhost when allowLocalhost option is true", async () => {
+    const lookupSpy = vi.spyOn(dns.promises, "lookup").mockResolvedValue([
+      { address: "127.0.0.1", family: 4 },
+    ] as any);
+
     await expect(
       SsrfValidator.validateUrl("http://127.0.0.1:8080/hook", { allowLocalhost: true }),
     ).resolves.not.toThrow();
 
+    lookupSpy.mockResolvedValueOnce([{ address: "::1", family: 6 }] as any);
+
     await expect(
       SsrfValidator.validateUrl("http://[::1]:8080/hook", { allowLocalhost: true }),
     ).resolves.not.toThrow();
+
+    lookupSpy.mockRestore();
   });
 
   it("should reject AWS/Cloud instance metadata IP (169.254.169.254)", async () => {

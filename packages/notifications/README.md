@@ -352,3 +352,18 @@ Built and maintained by **Omar Sabry** (Backend Software Engineer).
 ## License
 
 This package is licensed under the MIT License.
+
+---
+
+## Author and Contact
+
+Built and maintained by **Omar Sabry** (Backend Software Engineer).
+
+- **Portfolio:** [https://omarsabry.vercel.app/](https://omarsabry.vercel.app/)
+- **npm:** [npm | Profile](https://www.npmjs.com/~omarsabry)
+- **GitHub:** [https://github.com/Omar-Sa6ry](https://github.com/Omar-Sa6ry)
+- **LinkedIn:** [Omar Sabry | LinkedIn](https://www.linkedin.com/in/engomarsabry)
+- **Email:** [omarsabry.dev@gmail.com](mailto:omarsabry.dev@gmail.com)
+- **Phone:** `+201091854368`
+- **WhatsApp:** [https://wa.me/201091854368](https://wa.me/201091854368)
+
