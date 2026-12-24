@@ -1,6 +1,6 @@
 {
   "name": "bts-soft",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Enterprise NestJS infrastructure monorepo bundling @bts-soft/core, @bts-soft/common, @bts-soft/cache, @bts-soft/validation, @bts-soft/notifications, and @bts-soft/upload.",
   "main": "index.js",
   "files": [
@@ -10,11 +10,11 @@
     "CONTRIBUTING.md",
     "SECURITY.md",
     "CODE_OF_CONDUCT.md",
-    "LICENSE",
+    "license",
     "assets"
   ],
   "scripts": {
-    "build:all": "pnpm -r build",
+    "build:all": "pnpm --filter \"!@bts-soft/core\" -r build && pnpm --filter @bts-soft/core build",
     "start": "pnpm build:all"
   },
   "devDependencies": {
@@ -35,6 +35,7 @@
   ],
   "author": {
     "name": "Omar Sabry",
+    "email": "omarsabry.dev@gmail.com",
     "url": "https://omarsabry.vercel.app/"
   },
   "license": "MIT",
