@@ -1,739 +1,506 @@
 # @bts-soft/validation
 
-An enterprise-grade validation, sanitization, and rate-limiting toolkit for NestJS applications. This package is designed from the ground up to be protocol-agnostic, offering seamless support for both REST (Express/Fastify) and GraphQL (Apollo/Mercurius) APIs. It provides composite validation decorators that consolidate structural, type, and security checks (such as SQL injection detection) with automatic data transformation (via class-transformer) into singular, reusable annotations. 
+[![npm version](https://img.shields.io/npm/v/@bts-soft/validation.svg)](https://www.npmjs.com/package/@bts-soft/validation)
+[![npm downloads](https://img.shields.io/npm/dm/@bts-soft/validation.svg)](https://www.npmjs.com/package/@bts-soft/validation)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./license)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](https://www.typescriptlang.org/)
+[![NestJS](https://img.shields.io/badge/NestJS-10%2B-E0234E.svg)](https://nestjs.com/)
 
-Additionally, the package includes a highly customizable rate-limiting suite implementing the five standard rate-limiting algorithms, with pluggable support for distributed Redis storage and process-local memory storage.
+A comprehensive NestJS validation, transformation, security, and rate-limiting toolkit for building resilient REST and GraphQL APIs.
 
 ---
 
 ## Table of Contents
 
-1. [Key Features](#key-features)
-2. [Installation](#installation)
-3. [Protocol-Agnostic Design](#protocol-agnostic-design)
-4. [Decorators Reference](#decorators-reference)
-   - [Identity & Security Decorators](#identity--security-decorators)
-   - [String & Text Decorators](#string--text-decorators)
-   - [Contact & Web Decorators](#contact--web-decorators)
-   - [Primitive & Logical Decorators](#primitive--logical-decorators)
-   - [Utility Transformations](#utility-transformations)
-5. [Validation Pipeline Error Formatting](#validation-pipeline-error-formatting)
-6. [Rate Limiting Suite](#rate-limiting-suite)
-   - [Architectural Flow](#architectural-flow)
-   - [Storage Backends](#storage-backends)
-   - [Detailed Algorithm Implementations](#detailed-algorithm-implementations)
-   - [Configuration Reference](#configuration-reference)
-   - [Usage Patterns](#usage-patterns)
-   - [GraphQL Integration](#graphql-integration)
-   - [Client IP Extraction Strategy](#client-ip-extraction-strategy)
-   - [Response Headers](#response-headers)
-7. [SQL Injection Prevention](#sql-injection-prevention)
-8. [Testing and Verification](#testing-and-verification)
-9. [License](#license)
+- [Features](#features)
+- [Installation](#installation)
+- [Peer Dependencies](#peer-dependencies)
+- [Quick Start](#quick-start)
+  - [REST DTO Example](#rest-dto-example)
+  - [GraphQL InputType Example](#graphql-inputtype-example)
+- [DTO Validation Decorators](#dto-validation-decorators)
+  - [IdValidate](#idvalidate)
+  - [TextField](#textfield)
+  - [CapitalField](#capitalfield)
+  - [NameField](#namefield)
+  - [DescriptionField](#descriptionfield)
+  - [UsernameField](#usernamefield)
+  - [EmailField](#emailfield)
+  - [PasswordField](#passwordfield)
+  - [PhoneField](#phonefield)
+  - [UrlField](#urlfield)
+  - [NationalIdField](#nationalidfield)
+  - [NumberField](#numberfield)
+  - [DateField](#datefield)
+  - [BooleanField](#booleanfield)
+  - [EnumField](#enumfield)
+- [Rate Limiter](#rate-limiter)
+  - [Supported Algorithms](#supported-algorithms)
+  - [Using the Guard and Decorator](#using-the-guard-and-decorator)
+  - [Configuration Options](#configuration-options)
+  - [Observability Hooks (Logging and Metrics)](#observability-hooks-logging-and-metrics)
+  - [Stores (In-Memory and Redis)](#stores-in-memory-and-redis)
+  - [Response Headers](#response-headers)
+  - [IP Extraction](#ip-extraction)
+- [ValidationPipe Enhancement](#validationpipe-enhancement)
+- [Utility Functions](#utility-functions)
+- [Testing and Building](#testing-and-building)
+- [License](#license)
 
 ---
 
-## Key Features
+## Features
 
-- Protocol-agnostic composite decorators matching validation rules to both NestJS ValidationPipe (class-validator) and GraphQL Field schema declarations.
-- Direct integration with class-transformer for auto-sanitization (e.g., telephone digit isolation, case normalization, and title-casing).
-- Built-in SQL injection auditing on string fields using negative lookahead regex constraints.
-- Custom rate-limiting guard with five design patterns: Token Bucket, Leaking Bucket, Fixed Window, Sliding Window Log, and Sliding Window Counter.
-- Self-healing rate-limit storage architecture: auto-resolves to Redis when available and falls back to in-memory storage on failure or missing configurations.
-- Zero external runtime dependencies for in-memory operations; relies on standard peer-dependency interfaces.
+- **15 Composable DTO Decorators**: Combine `class-validator`, `class-transformer`, and `@nestjs/graphql` (`@Field`) into single, declarative property decorators.
+- **Dual REST and GraphQL Support**: Works seamlessly with standard NestJS REST controllers and GraphQL `@InputType()` classes.
+- **Built-in Sanitization and Transformation**: Automatic whitespace trimming, lowercasing, title-casing, and type coercion.
+- **SQL Injection Protection**: Integrated regex-based SQL injection detection on string-based fields.
+- **Configurable Rate Limiter**: NestJS Guard (`RateLimiter`) and decorator (`@RateLimit`) supporting 5 industry-standard rate-limiting algorithms.
+- **Pluggable Storage Backends**: Ships with `InMemoryRateLimiterStore` and `RedisRateLimiterStore` (via `@bts-soft/cache`), plus an `IRateLimiterStore` interface for custom backends.
+- **Observability Hooks**: Lightweight `onLimitReached` and `onAllowed` callbacks for integrating custom logging and metrics without coupling to a specific observability SDK.
+- **Enhanced ValidationPipe**: Automatically formats `BadRequestException` validation error arrays into a readable comma-separated `exception.message` string while preserving the array in the HTTP response body.
 
 ---
 
 ## Installation
 
-Install the package via npm:
-
 ```bash
 npm install @bts-soft/validation
 ```
 
-Ensure the following peer dependencies are installed in your NestJS project:
+or with pnpm:
 
-```json
-{
-  "peerDependencies": {
-    "@bts-soft/cache": ">=1.1.4",
-    "@nestjs/common": ">=11.0.0",
-    "@nestjs/core": ">=11.0.0",
-    "@nestjs/graphql": ">=13.0.0",
-    "class-transformer": "^0.5.1",
-    "class-validator": "^0.14.1",
-    "reflect-metadata": "^0.2.0"
-  }
-}
+```bash
+pnpm add @bts-soft/validation
 ```
 
 ---
 
-## Protocol-Agnostic Design
+## Peer Dependencies
 
-All validation decorators in this package are composite decorators built using NestJS `applyDecorators`. They accept two universal configuration flags:
+Make sure the required peer dependencies are installed in your host NestJS project:
 
-- `isGraphql` (boolean, default: `true`): When true, the decorator applies the `@Field()` decorator from `@nestjs/graphql` matching the appropriate primitive type (String, Float, Int, Boolean, or Date). When false, the GraphQL field mapping is omitted, allowing the DTO to be used in pure REST controllers without requiring the `@nestjs/graphql` package at runtime.
-- `optional` (boolean, default: `true`): When true, applies the `@IsOptional()` decorator. Set to false to enforce required fields.
-
----
-
-## Decorators Reference
-
-### Identity & Security Decorators
-
-#### IdField
-
-Validates unique identifiers such as ULIDs, UUIDs, or primary keys of a specific length.
-
-- Signature:
-  ```typescript
-  export function IdField(
-    id: string,
-    length = 26,
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-  ): PropertyDecorator
-  ```
-- Constraints: Enforces string type, validates that the length is exactly `length` characters, checks against SQL injection patterns, and applies optional GraphQL Field metadata.
-- Example:
-  ```typescript
-  @IdField('User', 26, false, true, false)
-  userId: string;
-  ```
-
-#### NationalIdField
-
-Validates Egyptian National ID numbers.
-
-- Signature:
-  ```typescript
-  export function NationalIdField(
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-  ): PropertyDecorator
-  ```
-- Constraints:
-  - Sanitization: Removes all non-digit characters (`/\D/g`) before validation.
-  - Length: Enforces exactly 14 digits.
-  - Egyptian Rule: Ensures the ID starts with `2` (born 1900-1999) or `3` (born 2000-2099).
-- Example:
-  ```typescript
-  @NationalIdField(false, false, false)
-  nationalId: string;
-  ```
-
-#### PasswordField
-
-Validates passwords against configurable length and complexity profiles.
-
-- Signature:
-  ```typescript
-  export function PasswordField(
-    min = 8,
-    max = 16,
-    complexity: PasswordComplexity = PasswordComplexity.ALPHANUMERIC,
-    nullable = false,
-    isGraphql = true,
-    optional = false,
-    checkSql = true,
-  ): PropertyDecorator
-  ```
-- Complexity Profiles:
-  - `PasswordComplexity.ALPHANUMERIC` (default): Requires at least one uppercase letter, one lowercase letter, and one number.
-  - `PasswordComplexity.SYMBOLIC`: Requires at least one uppercase letter, one lowercase letter, and one special character (symbol).
-  - `PasswordComplexity.COMPREHENSIVE`: Requires at least one uppercase letter, one lowercase letter, one number, and one special character.
-- Example:
-  ```typescript
-  @PasswordField(12, 32, PasswordComplexity.COMPREHENSIVE, false, true, false, true)
-  password: string;
-  ```
+| Package | Version | Required |
+| :--- | :--- | :--- |
+| `@nestjs/common` | `>=10.0.0` | Yes |
+| `@nestjs/core` | `>=10.0.0` | Yes |
+| `@nestjs/graphql` | `>=12.0.0` | Required for GraphQL `@InputType()` decorators; optional for pure REST rate limiting |
+| `@bts-soft/cache` | `>=1.2.0` | Optional (only required when using `RedisRateLimiterStore`) |
 
 ---
 
-### String & Text Decorators
+## Quick Start
 
-#### TextField
+Enable the global `ValidationPipe` in `main.ts` with `transform: true` so `class-transformer` decorators execute on incoming payloads:
 
-General-purpose text validator that sanitizes input to lowercase.
+```typescript
+import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
+import { AppModule } from './app.module';
+import '@bts-soft/validation';
 
-- Signature:
-  ```typescript
-  export function TextField(
-    text: string,
-    min = 1,
-    max = 255,
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-    checkSql = true,
-  ): PropertyDecorator
-  ```
-- Constraints: Only permits letters, numbers, spaces, commas, periods, hyphens, and the Arabic script character block (`\u0600-\u06FF`).
-- Sanitization: Automatically maps the value to lowercase using the `LowerWords` utility.
-- Example:
-  ```typescript
-  @TextField('City Name', 2, 50, false, true, true)
-  city: string;
-  ```
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+    }),
+  );
+  await app.listen(3000);
+}
+bootstrap();
+```
 
-#### CapitalTextField
+### REST DTO Example
 
-Text validator that auto-capitalizes terms such as location names or proper nouns.
+```typescript
+import {
+  EmailField,
+  PasswordField,
+  PasswordComplexity,
+  NameField,
+  PhoneField,
+} from '@bts-soft/validation';
 
-- Signature:
-  ```typescript
-  export function CapitalTextField(
-    text: string,
-    min = 1,
-    max = 255,
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-    checkSql = true,
-  ): PropertyDecorator
-  ```
-- Constraints: Allows only letters, spaces, and the Arabic Unicode block (numbers and symbols are forbidden).
-- Sanitization: Automatically capitalizes the first letter of each word (Title Case) via `CapitalizeWords`.
-- Example:
-  ```typescript
-  @CapitalTextField('State', 2, 100, false, true, false)
-  state: string;
-  ```
+export class RegisterUserDto {
+  @NameField('Full Name', { min: 3, max: 60 })
+  fullName: string;
 
-#### NameField
-
-Specifically tailored to validating human names.
-
-- Signature:
-  ```typescript
-  export function NameField(
-    text: string,
-    min = 2,
-    max = 100,
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-    checkSql = true,
-  ): PropertyDecorator
-  ```
-- Constraints: Allows only letters (Latin and Arabic alphabets) and spaces.
-- Sanitization: Transforms input to Title Case.
-- Example:
-  ```typescript
-  @NameField('FullName', 3, 80, false, true, false)
-  name: string;
-  ```
-
-#### UsernameField
-
-Enforces system handle rules.
-
-- Signature:
-  ```typescript
-  export function UsernameField(
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-    checkSql = true,
-  ): PropertyDecorator
-  ```
-- Constraints: Enforces length between 3 and 30 characters. Restricts characters to alphanumeric characters and underscores. Must start with a letter.
-- Example:
-  ```typescript
-  @UsernameField(false, true, false)
-  username: string;
-  ```
-
-#### DescriptionField
-
-Designed for long-form multi-line text submissions.
-
-- Signature:
-  ```typescript
-  export function DescriptionField(
-    text: string,
-    min = 10,
-    max = 2000,
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-    checkSql = true,
-  ): PropertyDecorator
-  ```
-- Constraints: Permits alphanumeric characters, basic punctuation (`. , ! ? ( ) - _`), newlines (`\n\r`), spaces, and Arabic text.
-- Sanitization: Converts the input to lowercase.
-- Example:
-  ```typescript
-  @DescriptionField('Biography', 20, 1500, false, true, true)
-  bio: string;
-  ```
-
----
-
-### Contact & Web Decorators
-
-#### EmailField
-
-Validates email addresses.
-
-- Signature:
-  ```typescript
-  export function EmailField(
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-  ): PropertyDecorator
-  ```
-- Constraints: Standard RFC-compliant email verification. Checks for SQL injection patterns.
-- Sanitization: Converts email address to lowercase.
-- Example:
-  ```typescript
-  @EmailField(false, true, false)
+  @EmailField()
   email: string;
-  ```
 
-#### PhoneField
+  @PasswordField('Password', { complexity: PasswordComplexity.STRONG })
+  password: string;
 
-Validates phone numbers using the global `libphonenumber-js` engine.
-
-- Signature:
-  ```typescript
-  export function PhoneField(
-    format: CountryCode = 'EG',
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-    checkSql = true,
-  ): PropertyDecorator
-  ```
-- Constraints: Validates the phone format against the provided ISO 2-letter country code.
-- Sanitization: Removes all non-digit and non-plus characters (`/[^\d+]/g`) before running the validation check.
-- Example:
-  ```typescript
-  @PhoneField('US', false, true, false)
-  phoneNumber: string;
-  ```
-
-#### UrlField
-
-Validates web URLs.
-
-- Signature:
-  ```typescript
-  export function UrlField(
-    text = 'url',
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-    checkSql = true,
-  ): PropertyDecorator
-  ```
-- Constraints: Ensures standard URL structure (including protocol).
-- Sanitization: Converts input string to lowercase.
-- Example:
-  ```typescript
-  @UrlField('Website URL', false, true, true)
-  website: string;
-  ```
-
----
-
-### Primitive & Logical Decorators
-
-#### NumberField
-
-Validates numbers, supporting range parameters and integer restrictions.
-
-- Signature:
-  ```typescript
-  export function NumberField(
-    text: string,
-    min?: number,
-    max?: number,
-    isInt = false,
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-  ): PropertyDecorator
-  ```
-- Constraints: Asserts the property is numeric. Optionally restricts to integers, and enforces minimum and maximum boundaries.
-- GraphQL Type: Automatically sets the GraphQL field type to `Int` if `isInt` is true, otherwise uses `Float`.
-- Example:
-  ```typescript
-  @NumberField('Age', 18, 100, true, false, true, false)
-  age: number;
-  ```
-
-#### BooleanField
-
-Validates strict boolean values.
-
-- Signature:
-  ```typescript
-  export function BooleanField(
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-  ): PropertyDecorator
-  ```
-- Constraints: Ensures value is a literal boolean (`true` or `false`).
-- Example:
-  ```typescript
-  @BooleanField(false, true, false)
-  isActive: boolean;
-  ```
-
-#### DateField
-
-Validates date representations and parses them into JS Date objects.
-
-- Signature:
-  ```typescript
-  export function DateField(
-    text: string,
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-  ): PropertyDecorator
-  ```
-- Transformation: Uses `class-transformer` to convert incoming ISO strings or epoch numbers into Javascript `Date` objects.
-- Constraints: Enforces that the parsed value is a valid `Date`.
-- Example:
-  ```typescript
-  @DateField('Birthdate', false, true, false)
-  dob: Date;
-  ```
-
-#### EnumField
-
-Validates values against a specific TypeScript Enum.
-
-- Signature:
-  ```typescript
-  export function EnumField(
-    enumType: object,
-    name: string,
-    nullable = false,
-    isGraphql = true,
-    optional = true,
-  ): PropertyDecorator
-  ```
-- Constraints: Validates that the property exists within the keys of `enumType`.
-- Example:
-  ```typescript
-  enum UserRole {
-    ADMIN = 'admin',
-    USER = 'user'
-  }
-
-  @EnumField(UserRole, 'UserRole', false, true, false)
-  role: UserRole;
-  ```
-
----
-
-### Utility Transformations
-
-The package exports two utility functions representing the core string transformations used by the decorators:
-
-- `LowerWords(value: string): string`
-  Converts the input string to lowercase. Safe for non-string values.
-- `CapitalizeWords(value: string): string`
-  Converts the input string to Title Case, capitalizing the first letter of each space-delimited word and converting all other letters to lowercase.
-
----
-
-## Validation Pipeline Error Formatting
-
-The validation package automatically monkey-patches the standard NestJS `@nestjs/common` `ValidationPipe` upon import. This ensures that any instance of `ValidationPipe` configured in the host application automatically formats validation exceptions to align GraphQL and REST response formats.
-
-- REST API format: Exception responses maintain the standard RFC structure, returning validation messages inside the `message` array property.
-- GraphQL API format: The exception's `message` property is overridden dynamically with the joined string of validation messages. This allows Apollo Server's default exception formatter to output detailed error constraints in the top-level GraphQL error `message` field, instead of returning the generic `"Bad Request Exception"` string.
-
----
-
-## Rate Limiting Suite
-
-The rate limiter feature in `@bts-soft/validation` implements the five core rate-limiting patterns described in Alex Xu's *System Design Interview* book. It works out of the box for both REST controllers and GraphQL resolvers, automatically applying standard rate-limiting headers.
-
-### Architectural Flow
-
-```mermaid
-graph TD
-    A["Incoming Request"] --> B["RateLimiterGuard"]
-    B --> C["Extract Client Key (IP or Custom Extractor)"]
-    C --> D["Call algorithm.consume(key)"]
-    D --> E{"Is Request Allowed?"}
-    E -->|Yes| F["Apply Rate-Limit Headers"]
-    F --> G["Pass Request Through"]
-    E -->|No| H["Apply Rate-Limit + Retry-After Headers"]
-    H --> I["Throw 429 HttpException"]
-```
-
-### Storage Backends
-
-Rate limit algorithms operate against an implementation of the `IRateLimiterStore` interface:
-
-```typescript
-export interface IRateLimiterStore {
-  get<T = unknown>(key: string): Promise<T | undefined>;
-  set<T = unknown>(key: string, value: T, ttlSeconds?: number): Promise<void>;
-  delete(key: string): Promise<void>;
-  clear(): Promise<void>;
-  destroy?(): Promise<void> | void;
+  @PhoneField('Phone', { country: 'EG', nullable: true })
+  phone?: string;
 }
 ```
 
-The package provides two storage backends:
+### GraphQL InputType Example
 
-- **RedisStore**: Distributed storage backed by the `@bts-soft/cache` package. It shares request metrics and counts across all running application instances. If the Redis server is unreachable, the store logs a warning and dynamically falls back to the in-memory engine to guarantee service continuity.
-- **InMemoryStore**: A local, zero-dependency storage system that maintains client state in a standard JavaScript `Map`. Expired entries are removed lazily upon access and proactively by a background cleanup interval running every 60 seconds.
-
----
-
-### Detailed Algorithm Implementations
-
-#### 1. Token Bucket
-
-- Concept: Each client key corresponds to a bucket holding up to `limit` tokens. Each request consumes exactly 1 token. Tokens replenish continuously at a rate of `limit / windowMs` tokens per millisecond, capped at `limit`.
-- Characteristics:
-  - Supports short bursts of traffic up to the bucket capacity.
-  - Guarantees that average throughput over time does not exceed the refill rate.
-  - Highly memory-efficient (O(1) storage complexity per client key).
-- Use Case: General API endpoints that can experience momentary usage spikes but must be restricted to a long-term average limit.
-
-#### 2. Leaking Bucket
-
-- Concept: Requests enter a queue of fixed capacity (`limit`). The queue drains at a constant rate of `limit / windowMs` requests per millisecond. If the queue is full when a new request arrives, it is immediately rejected.
-- Characteristics:
-  - Produces a smooth, predictable request outflow rate.
-  - Absorbs small bursts up to the queue capacity.
-  - Excess traffic is rejected, not delayed.
-  - Highly memory-efficient (O(1) storage complexity per client key).
-- Use Case: Sensitive write actions, checkout systems, payment processing, or downstream third-party integrations with strict processing limits.
-
-#### 3. Fixed Window Counter
-
-- Concept: Divides time into fixed, non-overlapping windows of `windowMs` duration. Each client key maintains a counter for the current window. The counter resets when a request lands inside a new window boundary.
-- Characteristics:
-  - Simplest rate limiting algorithm.
-  - Highly memory-efficient (O(1) storage complexity per client key).
-  - Susceptible to the boundary burst issue: clients can send double the limit by sending requests at the tail end of one window and the start of the next.
-- Use Case: Low-overhead rate limits where absolute precision is secondary (e.g., limiting login attempts).
-
-#### 4. Sliding Window Log
-
-- Concept: Keeps a sorted log of the exact Unix timestamps of all requests sent by a client within the rolling window. On each request, timestamps older than `now - windowMs` are purged. If the remaining count is less than `limit`, the request timestamp is appended to the log.
-- Characteristics:
-  - Absolute precision: completely eliminates boundary burst vulnerabilities.
-  - Memory consumption scales with the request limit size (O(limit) storage complexity per client key).
-- Use Case: High-security operations or paid API endpoints requiring precise quota compliance regardless of client request patterns.
-
-#### 5. Sliding Window Counter
-
-- Concept: Approximates a sliding window using two counters: the previous window counter and the current window counter. The rolling count is estimated using a weighted average based on the progress of the current window:
-  ```
-  estimatedCount = prevCount * (1 - (timeElapsedInCurrentWindow / windowMs)) + currCount
-  ```
-- Characteristics:
-  - Eliminates the boundary burst problem without logging individual request timestamps.
-  - Exceptionally low memory usage (O(1) storage complexity per client key).
-  - Minimal estimation error (empirically around 0.003% error rate on typical traffic patterns).
-- Use Case: Highly-scaled endpoints where precision is required but Sliding Window Log memory overhead is too costly.
-
----
-
-### Configuration Reference
-
-The `RateLimiter` factory and the `@RateLimit` decorator accept the `RateLimiterConfig` configuration object:
-
-| Configuration Property | Type | Required | Default Value | Technical Description |
-|:---|:---|:---|:---|:---|
-| `algorithm` | `RateLimiterAlgorithm` | Yes | — | Selects the rate-limiting algorithm (`TOKEN_BUCKET`, `LEAKING_BUCKET`, `FIXED_WINDOW_COUNTER`, `SLIDING_WINDOW_LOG`, `SLIDING_WINDOW_COUNTER`). |
-| `limit` | `number` | Yes | — | Maximum requests allowed per window (or queue/bucket capacity). |
-| `windowMs` | `number` | Yes | — | Time window duration in milliseconds. |
-| `keyExtractor` | `(req: any) => string` | No | Client IP | Custom extractor function to map the HTTP request object to a rate-limiting key. |
-| `message` | `string` | No | `'Too many requests, please try again later.'` | JSON error message payload returned when client is rate-limited. |
-| `statusCode` | `number` | No | `429` | HTTP status code returned upon rate-limiting rejection. |
-| `skipIntrospection` | `boolean` | No | `true` | When true, GraphQL introspection queries bypass rate limiting. |
-
----
-
-### Usage Patterns
-
-#### Pattern 1: Controller-Level Decorator
-
-Protects all route handlers within a controller under a shared rate-limit policy.
+All DTO decorators automatically register `@Field()` metadata for `@nestjs/graphql`:
 
 ```typescript
-import { Controller, Get } from '@nestjs/common';
-import { RateLimit, RateLimiterAlgorithm } from '@bts-soft/validation';
+import { InputType } from '@nestjs/graphql';
+import { TextField, NumberField, BooleanField } from '@bts-soft/validation';
 
-@RateLimit({
-  algorithm: RateLimiterAlgorithm.SLIDING_WINDOW_COUNTER,
-  limit: 100,
-  windowMs: 60000,
-})
-@Controller('users')
-export class UserController {
-  @Get('profile')
-  getProfile() {
-    return { status: 'success' };
+@InputType()
+export class CreateProductInput {
+  @TextField('Title', { min: 3, max: 100 })
+  title: string;
+
+  @NumberField('Price', { min: 0.01, isInt: false })
+  price: number;
+
+  @BooleanField('Active', { nullable: true })
+  isActive?: boolean;
+}
+```
+
+---
+
+## DTO Validation Decorators
+
+All decorators accept an optional `nullable` flag (`boolean`, default `false`). When `nullable: true`, the field is marked `@IsOptional()` and `{ nullable: true }` in GraphQL.
+
+### IdValidate
+
+Validates a string identifier (UUID or CUID/custom ID) with SQL injection protection.
+
+```typescript
+IdValidate(fieldName?: string, options?: { nullable?: boolean })
+```
+
+### TextField
+
+Validates a trimmed, lowercased string with length bounds and SQL injection protection.
+
+```typescript
+TextField(
+  fieldName?: string,
+  options?: { min?: number; max?: number; nullable?: boolean },
+)
+```
+
+### CapitalField
+
+Validates a string and capitalizes the first letter of each word (using `CapitalizeWords`), with length bounds and SQL injection protection.
+
+```typescript
+CapitalField(
+  fieldName?: string,
+  options?: { min?: number; max?: number; nullable?: boolean },
+)
+```
+
+### NameField
+
+Validates human/entity names with trimming, capitalization, length bounds, and SQL injection protection.
+
+```typescript
+NameField(
+  fieldName?: string,
+  options?: { min?: number; max?: number; nullable?: boolean },
+)
+```
+
+### DescriptionField
+
+Validates longer text descriptions with configurable length bounds and SQL injection protection.
+
+```typescript
+DescriptionField(
+  fieldName?: string,
+  options?: { min?: number; max?: number; nullable?: boolean },
+)
+```
+
+### UsernameField
+
+Validates usernames (alphanumeric/underscore/dot patterns, length bounds, trimmed, lowercased, SQL injection safe).
+
+```typescript
+UsernameField(
+  fieldName?: string,
+  options?: { min?: number; max?: number; nullable?: boolean },
+)
+```
+
+### EmailField
+
+Validates email format, trims whitespace, normalizes to lowercase, and checks against SQL injection.
+
+```typescript
+EmailField(fieldName?: string, options?: { nullable?: boolean })
+```
+
+### PasswordField
+
+Validates password strength based on `PasswordComplexity` presets:
+
+- `PasswordComplexity.LOW`: Minimum length requirements.
+- `PasswordComplexity.MEDIUM`: Mixed case and numbers.
+- `PasswordComplexity.STRONG`: Uppercase, lowercase, numbers, and special characters.
+
+```typescript
+PasswordField(
+  fieldName?: string,
+  options?: { complexity?: PasswordComplexity; nullable?: boolean },
+)
+```
+
+### PhoneField
+
+Validates international or country-specific phone numbers using `libphonenumber-js`.
+
+```typescript
+PhoneField(
+  fieldName?: string,
+  options?: { country?: CountryCode; nullable?: boolean },
+)
+```
+
+### UrlField
+
+Validates HTTP/HTTPS URLs with optional protocol enforcement and SQL injection protection.
+
+```typescript
+UrlField(fieldName?: string, options?: { nullable?: boolean })
+```
+
+### NationalIdField
+
+Validates national identification numbers (e.g., 14-digit Egyptian National ID format) with SQL injection protection.
+
+```typescript
+NationalIdField(fieldName?: string, options?: { nullable?: boolean })
+```
+
+### NumberField
+
+Validates numeric values (integer or floating-point) with optional `min` and `max` bounds and GraphQL `Int`/`Float` mapping.
+
+```typescript
+NumberField(
+  fieldName?: string,
+  options?: { min?: number; max?: number; isInt?: boolean; nullable?: boolean },
+)
+```
+
+### DateField
+
+Validates and transforms date inputs into `Date` instances.
+
+```typescript
+DateField(fieldName?: string, options?: { nullable?: boolean })
+```
+
+### BooleanField
+
+Validates and transforms boolean values.
+
+```typescript
+BooleanField(fieldName?: string, options?: { nullable?: boolean })
+```
+
+### EnumField
+
+Validates enum values and registers the enum with `@nestjs/graphql`.
+
+```typescript
+EnumField<T extends object>(
+  enumType: T,
+  fieldName?: string,
+  options?: { nullable?: boolean },
+)
+```
+
+---
+
+## Rate Limiter
+
+The rate limiter module provides a NestJS `CanActivate` guard factory (`RateLimiter`) and a convenience decorator (`@RateLimit`). It works with both REST and GraphQL execution contexts.
+
+### Supported Algorithms
+
+| Enum Value | Algorithm | Best For |
+| :--- | :--- | :--- |
+| `RateLimiterAlgorithm.TOKEN_BUCKET` | Token Bucket | Allowing controlled bursts while enforcing an average rate |
+| `RateLimiterAlgorithm.LEAKING_BUCKET` | Leaking Bucket | Smoothing traffic into a constant outflow rate |
+| `RateLimiterAlgorithm.FIXED_WINDOW_COUNTER` | Fixed Window Counter | Simple, memory-efficient per-window counting |
+| `RateLimiterAlgorithm.SLIDING_WINDOW_LOG` | Sliding Window Log | High accuracy without boundary-burst issues |
+| `RateLimiterAlgorithm.SLIDING_WINDOW_COUNTER` | Sliding Window Counter | Accurate sliding approximation with low memory overhead |
+
+### Using the Guard and Decorator
+
+With `@UseGuards(RateLimiter(...))`:
+
+```typescript
+import { Controller, Get, UseGuards } from '@nestjs/common';
+import { RateLimiter, RateLimiterAlgorithm } from '@bts-soft/validation';
+
+@Controller('orders')
+export class OrdersController {
+  @Get()
+  @UseGuards(
+    RateLimiter({
+      algorithm: RateLimiterAlgorithm.TOKEN_BUCKET,
+      limit: 10,
+      windowMs: 60_000,
+    }),
+  )
+  findAll() {
+    return [];
   }
 }
 ```
 
-#### Pattern 2: Handler-Level Decorator
-
-Overrides controller-level limits or isolates rate limits to a specific handler.
+Or using the `@RateLimit()` decorator:
 
 ```typescript
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Post } from '@nestjs/common';
 import { RateLimit, RateLimiterAlgorithm } from '@bts-soft/validation';
 
-@Controller('billing')
-export class BillingController {
+@Controller('auth')
+export class AuthController {
+  @Post('login')
   @RateLimit({
-    algorithm: RateLimiterAlgorithm.TOKEN_BUCKET,
+    algorithm: RateLimiterAlgorithm.SLIDING_WINDOW_COUNTER,
     limit: 5,
-    windowMs: 10000,
+    windowMs: 60_000,
+    message: 'Too many login attempts. Please try again later.',
   })
-  @Get('pay')
-  processPayment() {
-    return { processed: true };
+  login() {
+    return { status: 'ok' };
   }
 }
 ```
 
-#### Pattern 3: Explicit Custom Key Extractor
+### Configuration Options
 
-Define custom rate limiting identifiers (such as user ID from JWT, API keys, or tenant IDs).
+`RateLimiterConfig`:
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `algorithm` | `RateLimiterAlgorithm` | Required | Rate-limiting algorithm to use |
+| `limit` | `number` | Required | Maximum requests per window (or bucket/queue capacity) |
+| `windowMs` | `number` | Required | Window duration in milliseconds |
+| `keyExtractor` | `(req: any) => string` | `extractIp(req)` | Custom function to identify the client (e.g., user ID, API key) |
+| `message` | `string` | `'Too many requests, please try again later.'` | Error message returned on limit exceeded |
+| `statusCode` | `number` | `429` | HTTP status code returned on limit exceeded |
+| `skipIntrospection` | `boolean` | `true` | Skips GraphQL `IntrospectionQuery` requests |
+| `onLimitReached` | `(key: string, info: RateLimiterResult) => void \| Promise<void>` | `undefined` | Optional hook invoked when a request is rejected |
+| `onAllowed` | `(key: string, info: RateLimiterResult) => void \| Promise<void>` | `undefined` | Optional hook invoked when a request is allowed |
+
+### Observability Hooks (Logging and Metrics)
+
+Instead of bundling a heavy logging or metrics SDK, `RateLimiterConfig` provides optional `onLimitReached` and `onAllowed` hooks. Any errors thrown inside these hooks are caught and logged as warnings so they never disrupt request processing.
 
 ```typescript
-import { Controller, Get } from '@nestjs/common';
-import { RateLimit, RateLimiterAlgorithm } from '@bts-soft/validation';
+import { Logger } from '@nestjs/common';
+import { RateLimiter, RateLimiterAlgorithm } from '@bts-soft/validation';
 
-@RateLimit({
-  algorithm: RateLimiterAlgorithm.SLIDING_WINDOW_LOG,
-  limit: 10,
-  windowMs: 60000,
-  keyExtractor: (req) => req.user?.id ?? req.headers['x-api-key'] ?? req.ip,
-})
-@Controller('api')
-export class ApiController {
-  @Get('data')
-  getData() {
-    return { data: 'payload' };
-  }
-}
+const logger = new Logger('RateLimiter');
+
+@UseGuards(
+  RateLimiter({
+    algorithm: RateLimiterAlgorithm.FIXED_WINDOW_COUNTER,
+    limit: 100,
+    windowMs: 60_000,
+    onAllowed: (key, info) => {
+      // Forward to your metrics client (e.g., Prometheus, StatsD, OpenTelemetry)
+      metrics.increment('rate_limit.allowed', { key });
+    },
+    onLimitReached: (key, info) => {
+      logger.warn(`Rate limit exceeded for key=${key}, retryAfter=${info.retryAfterSeconds}s`);
+      metrics.increment('rate_limit.blocked', { key });
+    },
+  }),
+)
 ```
 
----
+### Stores (In-Memory and Redis)
 
-### GraphQL Integration
-
-The rate limiter supports GraphQL resolvers natively. It intercepts the NestJS ExecutionContext, extracts the GraphQL resolver details, and parses the request and response contexts lazily.
-
-If a schema discovery query (GraphQL Introspection) is sent, the guard automatically bypasses it when `skipIntrospection` is `true`.
-
-```typescript
-import { Resolver, Query } from '@nestjs/graphql';
-import { RateLimit, RateLimiterAlgorithm } from '@bts-soft/validation';
-
-@Resolver()
-export class UserResolver {
-  @RateLimit({
-    algorithm: RateLimiterAlgorithm.TOKEN_BUCKET,
-    limit: 30,
-    windowMs: 60000,
-  })
-  @Query(() => String)
-  getUserMetaData() {
-    return 'GraphQL response';
-  }
-}
-```
-
----
-
-### Client IP Extraction Strategy
-
-When a custom `keyExtractor` is omitted, client identifiers are resolved via the `extractIp` utility. It searches the HTTP request using the following sequential strategy:
-
-1. `x-forwarded-for` header: Parsed from left to right. The first IP in the list is returned (the origin client).
-2. `x-real-ip` header: Commonly populated by reverse proxies like Nginx.
-3. `req.ip`: The native NestJS / Express / Fastify IP resolution property.
-4. `req.socket.remoteAddress`: Fallback raw TCP socket address.
-5. `'unknown'`: Returned when no network metadata is present (e.g. testing environments).
-
----
+- `InMemoryRateLimiterStore`: Default zero-dependency store suitable for single-instance deployments and testing.
+- `RedisRateLimiterStore`: Distributed store backed by `@bts-soft/cache` for multi-instance / clustered deployments.
+- `IRateLimiterStore`: Interface you can implement to plug in any custom storage backend.
 
 ### Response Headers
 
-The guard appends RFC-compliant and custom headers to HTTP responses for client integration:
+Every response processed by `RateLimiterGuard` includes standard rate-limit headers:
 
-- `X-RateLimit-Limit`: The maximum number of allowed requests configured within the rate-limit window.
-- `X-RateLimit-Remaining`: The remaining number of permitted requests for the client in the current window.
-- `X-RateLimit-Reset`: Unix epoch timestamp in seconds indicating when the current window resets.
-- `Retry-After`: The number of seconds a client must wait before retrying the request. This header is only present when the rate limit has been exceeded (429 HTTP status).
+- `X-RateLimit-Limit`: Configured maximum requests per window.
+- `X-RateLimit-Remaining`: Remaining requests in the current window.
+- `X-RateLimit-Reset`: Unix timestamp (in seconds) when the window resets.
+- `Retry-After`: Seconds to wait before retrying (included when `429` is returned).
 
----
+### IP Extraction
 
-## SQL Injection Prevention
-
-String-based input fields are audited against SQL injection (SQLi) patterns using the exported `SQL_INJECTION_REGEX` expression:
-
-```javascript
-/^(?!.*(\b(SELECT|INSERT|DELETE|UPDATE|DROP|UNION|EXEC|TRUNCATE|ALTER|CREATE)\b|--|;)).*$/i
-```
-
-### Regular Expression Analysis
-
-- `^ ... $`: Enforces validation across the entire input string.
-- `(?! ... )`: Negative lookahead assertion that fails the match if the enclosed patterns are found.
-- `\b(SELECT|...)\b`: Targets common SQL keywords as distinct words. Modifiers like `i` ensure case insensitivity.
-- `--`: Matches double-hyphen sequence used to start comments in SQL databases.
-- `;`: Matches semicolon statement terminators.
-
-If any of these sequences are found in fields like `TextField`, `PasswordField`, `PhoneField`, `UrlField`, `NameField`, `UsernameField`, or `DescriptionField`, validation fails and throws a NestJS `BadRequestException` (400).
+`extractIp(req)` extracts the client IP from `x-forwarded-for`, `x-real-ip`, `req.ip`, or `req.socket.remoteAddress`, handling proxy headers cleanly.
 
 ---
 
-## Testing and Verification
+## ValidationPipe Enhancement
 
-The package comes equipped with Jest configurations for running unit, integration, and E2E test suites.
+Importing `@bts-soft/validation` patches `NestValidationPipe.prototype.createExceptionFactory` so that when `BadRequestException` is thrown with an array of validation messages:
 
-### Testing Commands
+- The HTTP response body retains `message: string[]` (standard NestJS behavior).
+- `exception.message` is formatted as a comma-separated string (`response.message.join(', ')`) for cleaner error logging and GraphQL error formatting.
+
+---
+
+## Utility Functions
+
+- `LowerWords(value: string): string` — Converts a string to lowercase.
+- `CapitalizeWords(value: string): string` — Capitalizes the first letter of every word in a string.
+
+---
+
+## Testing and Building
+
+Run unit tests:
 
 ```bash
-# Run unit tests across all decorators, stores, and rate limiter algorithms
-npm run test
+npm test
+```
 
-# Run unit tests in watch mode
-npm run test:watch
+Run end-to-end (E2E) tests:
 
-# Execute the test suite and output a detailed test coverage report
-npm run test:cov
-
-# Execute end-to-end integration tests within a mocked NestJS application context
+```bash
 npm run test:e2e
 ```
 
-### Test Coverage Architecture
+Run test coverage:
 
-- Decorators are validated against both positive scenarios (valid formatted structures) and negative scenarios (SQLi injections, wrong formatting, length violations).
-- Rate limiter algorithms are validated in fast-forward Jest contexts verifying exact remaining token offsets, timestamp purges, queue structures, and counter updates.
-- Storage classes (`InMemoryStore` and `RedisStore`) are fully tested to confirm TTL expiration behavior and fallback behavior when connections drop.
-- Validation pipeline monkey-patching is verified using both unit specs (mapping validation errors and asserting correct property overrides on the exception instance) and E2E specs (sending invalid payloads to a mock NestJS application and verifying that response structures are formatted properly).
+```bash
+npm run test:cov
+```
+
+Build TypeScript output to `dist/`:
+
+```bash
+npm run build
+```
 
 ---
 
 ## License
 
-This package is licensed under the MIT License. See the [license](file:///d:/projects/BTS%20Software/packages/validation/license) file for details.
+MIT
 
-Copyright © 2026 BTS Soft. Developed by Omar Sabry.
+---
+
+## Author and Contact
+
+Built and maintained by **Omar Sabry** (Back-End Engineer).
+
+- **Portfolio:** [https://omarsabry.vercel.app/](https://omarsabry.vercel.app/)
+- **npm:** [npm | Profile](https://www.npmjs.com/~omarsabry)
+- **GitHub:** [https://github.com/Omar-Sa6ry](https://github.com/Omar-Sa6ry)
+- **LinkedIn:** [Omar Sabry | LinkedIn](https://www.linkedin.com/in/engomarsabry)
+- **Email:** [omarsabry.dev@gmail.com](mailto:omarsabry.dev@gmail.com)
+- **Phone:** `+201091854368`
+- **WhatsApp:** [https://wa.me/201091854368](https://wa.me/201091854368)
+
