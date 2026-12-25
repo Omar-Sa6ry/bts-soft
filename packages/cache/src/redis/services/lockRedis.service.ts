@@ -17,7 +17,7 @@ export class LockRedisService {
     lockKey: string,
     value: string = Date.now().toString(),
     ttlMs: number = 10000,
-  ): Promise<string> {
+  ): Promise<string | null> {
     return this.redisClient.set(lockKey, value, { NX: true, PX: ttlMs });
   }
 
@@ -83,7 +83,7 @@ export class LockRedisService {
    * @param lockKey - Lock identifier
    * @returns Current lock value or null if no lock
    */
-  async getLockValue(lockKey: string): Promise<string> {
+  async getLockValue(lockKey: string): Promise<string | null> {
     return this.redisClient.get(lockKey);
   }
 

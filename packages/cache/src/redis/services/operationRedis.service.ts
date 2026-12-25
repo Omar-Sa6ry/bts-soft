@@ -110,10 +110,14 @@ export class OperationRedisService {
    * Store intersection of sets in new set
    * @param destination - Destination set key
    * @param keys - Source set keys
-   * @returns Array of members stored in destination
+   * @returns Number of members stored in destination
    */
-  async sInterStore(destination: string, ...keys: string[]): Promise<string[]> {
-    return this.redisClient.sInterStore(destination, keys);
+  async sInterStore(destination: string, ...keys: string[]): Promise<number> {
+    // @redis/client v4 mis-types SINTERSTORE as string[]; Redis returns an integer count.
+    return (await this.redisClient.sInterStore(
+      destination,
+      keys,
+    )) as unknown as number;
   }
 
   /**

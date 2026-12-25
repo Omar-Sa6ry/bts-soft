@@ -264,7 +264,7 @@ export class RedisService implements IRedisInterface {
     return await this.operationRedisService.sInter(...keys);
   }
 
-  async sInterStore(destination: string, ...keys: string[]): Promise<string[]> {
+  async sInterStore(destination: string, ...keys: string[]): Promise<number> {
     return await this.operationRedisService.sInterStore(destination, ...keys);
   }
 
@@ -581,7 +581,7 @@ export class RedisService implements IRedisInterface {
     lockKey: string,
     value: string = Date.now().toString(),
     ttlMs: number = 10000,
-  ): Promise<string> {
+  ): Promise<string | null> {
     return await this.lockRedisService.acquireLock(lockKey, value, ttlMs);
   }
 
@@ -605,7 +605,7 @@ export class RedisService implements IRedisInterface {
     return await this.lockRedisService.isLocked(lockKey);
   }
 
-  async getLockValue(lockKey: string): Promise<string> {
+  async getLockValue(lockKey: string): Promise<string | null> {
     return await this.lockRedisService.getLockValue(lockKey);
   }
 

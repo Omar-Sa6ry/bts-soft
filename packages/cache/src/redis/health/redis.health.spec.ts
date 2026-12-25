@@ -40,31 +40,22 @@ describe("RedisHealth", () => {
       logSpy.mockRestore();
     });
 
-    it("should log error and exit process on failure", async () => {
+    it("should log error and rethrow on failure", async () => {
       const error = new Error("Connection failed");
       redisClient.ping.mockRejectedValue(error);
       const errorSpy = jest
         .spyOn(Logger.prototype, "error")
         .mockImplementation();
-      const processExitSpy = jest
-        .spyOn(process, "exit")
-        .mockImplementation(() => {
-          throw new Error("process.exit called");
-        });
 
-      await expect(health.onModuleInit()).rejects.toThrow(
-        "process.exit called",
-      );
+      await expect(health.onModuleInit()).rejects.toThrow("Connection failed");
 
       expect(redisClient.ping).toHaveBeenCalled();
       expect(errorSpy).toHaveBeenCalledWith(
         "Redis health check failed",
         error.stack,
       );
-      expect(processExitSpy).toHaveBeenCalledWith(1);
 
       errorSpy.mockRestore();
-      processExitSpy.mockRestore();
     });
   });
 

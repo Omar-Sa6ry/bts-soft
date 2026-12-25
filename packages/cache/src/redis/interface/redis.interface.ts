@@ -68,7 +68,7 @@ export interface IRedisInterface {
   sDiff(...keys: string[]): Promise<string[]>;
   sDiffStore(destination: string, ...keys: string[]): Promise<number>;
   sInter(...keys: string[]): Promise<string[]>;
-  sInterStore(destination: string, ...keys: string[]): Promise<string[]>;
+  sInterStore(destination: string, ...keys: string[]): Promise<number>;
   sUnion(...keys: string[]): Promise<string[]>;
   sUnionStore(destination: string, ...keys: string[]): Promise<number>;
 
@@ -138,11 +138,11 @@ export interface IRedisInterface {
   createMessageHandler<T = unknown>(handler: (parsed: T, raw: string, channel: string) => void): Promise<(rawMessage: string, channel: string) => void>;
 
   // ===== Locking =====
-  acquireLock(lockKey: string, value?: string, ttlMs?: number): Promise<string>;
+  acquireLock(lockKey: string, value?: string, ttlMs?: number): Promise<string | null>;
   releaseLock(lockKey: string, expectedValue: string): Promise<number>;
   extendLock(lockKey: string, value: string, additionalTtlMs: number): Promise<number>;
   isLocked(lockKey: string): Promise<boolean>;
-  getLockValue(lockKey: string): Promise<string>;
+  getLockValue(lockKey: string): Promise<string | null>;
   waitForLock(lockKey: string, value?: string, ttlMs?: number, retryIntervalMs?: number, timeoutMs?: number): Promise<boolean>;
 
   // ===== Custom Atomic Operations =====

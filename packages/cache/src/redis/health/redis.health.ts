@@ -18,7 +18,7 @@ export interface RedisHealthStatus {
  *
  * This service runs a health check when the module initializes.
  * It verifies the Redis connection using the PING command.
- * If Redis is unreachable, it stops the application.
+ * If Redis is unreachable, it logs the error and rethrows so the host app decides how to handle startup failure.
  */
 @Injectable()
 export class RedisHealth implements OnModuleInit, OnModuleDestroy {
@@ -34,7 +34,7 @@ export class RedisHealth implements OnModuleInit, OnModuleDestroy {
       this.logger.log('Redis connection verified');
     } catch (err) {
       this.logger.error('Redis health check failed', err instanceof Error ? err.stack : String(err));
-      process.exit(1); // Exit if Redis is not available
+      throw err;
     }
   }
 

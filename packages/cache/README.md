@@ -1,18 +1,27 @@
 # @bts-soft/cache
 
-[![npm version](https://img.shields.io/npm/v/@bts-soft/cache.svg)](https://www.npmjs.com/package/@bts-soft/cache)
-[![npm downloads](https://img.shields.io/npm/dm/@bts-soft/cache.svg)](https://www.npmjs.com/package/@bts-soft/cache)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](https://www.typescriptlang.org/)
+[![npm version](https://img.shields.io/npm/v/@bts-soft/cache?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/cache)
+[![npm downloads](https://img.shields.io/npm/dm/@bts-soft/cache?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/cache)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20.17.0-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![NestJS](https://img.shields.io/badge/NestJS-%3E%3D10.0.0-E0234E?style=flat-square&logo=nestjs&logoColor=white)](https://nestjs.com)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](https://opensource.org/licenses/MIT)
 
-A comprehensive, production-ready NestJS Redis cache and utility module providing full coverage of Redis data structures, distributed locking, transactions, Pub/Sub messaging, streams, bitmaps, geospatial indexing, HyperLogLog, health checks, and built-in observability.
+A production-ready NestJS Redis cache and utility module providing a unified `RedisService` facade over 15 specialized Redis services (119 methods), dual-generation `@nestjs/cache-manager` support (v2 legacy and v3+ Keyv), startup & on-demand health checks, and observability hooks.
 
-Designed for both legacy and modern NestJS applications (`@nestjs/common >= 10.0.0`, including NestJS 10, 11, and 12+), `@bts-soft/cache` provides a unified `RedisService` facade, a `CACHE_MANAGER` shim backed by `node-redis` v4+, and flexible module registration via `RedisModule`, `RedisModule.forRoot()`, and `RedisModule.forRootAsync()`.
+---
+
+## Architectural Overview
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Omar-Sa6ry/bts-soft/main/packages/cache/assets/cache-architecture.png" alt="@bts-soft/cache Architecture" width="100%" />
+</p>
 
 ---
 
 ## Table of Contents
 
+- [Architectural Overview](#architectural-overview)
 - [Features](#features)
 - [Requirements and Compatibility](#requirements-and-compatibility)
 - [Installation](#installation)
@@ -21,76 +30,81 @@ Designed for both legacy and modern NestJS applications (`@nestjs/common >= 10.0
   - [Synchronous Registration (`forRoot`)](#synchronous-registration-forroot)
   - [Asynchronous Registration (`forRootAsync`)](#asynchronous-registration-forrootasync)
 - [Environment Variables](#environment-variables)
-- [Architecture Overview](#architecture-overview)
-- [Using `CACHE_MANAGER`](#using-cache_manager)
+- [Architecture and Exported Symbols](#architecture-and-exported-symbols)
 - [Using `RedisConfigService` with `CacheModule`](#using-redisconfigservice-with-cachemodule)
 - [Observability and Metrics](#observability-and-metrics)
-  - [Metrics Snapshot](#metrics-snapshot)
-  - [Observability Hooks and Slow Command Logging](#observability-hooks-and-slow-command-logging)
 - [Health Checks](#health-checks)
-- [API Reference](#api-reference)
+- [API Reference (`RedisService` — All 119 Methods)](#api-reference-redisservice--all-119-methods)
   - [Core Key-Value Operations](#core-key-value-operations)
   - [String Operations](#string-operations)
   - [Number Operations](#number-operations)
+  - [Utility and Lua Scripting Operations](#utility-and-lua-scripting-operations)
   - [Hash Operations](#hash-operations)
-  - [List Operations](#list-operations)
   - [Set Operations](#set-operations)
   - [Sorted Set Operations](#sorted-set-operations)
-  - [Geospatial Operations](#geospatial-operations)
+  - [List Operations](#list-operations)
   - [HyperLogLog Operations](#hyperloglog-operations)
-  - [Bitmap Operations](#bitmap-operations)
-  - [Stream Operations](#stream-operations)
-  - [Transactions and Lua Scripting](#transactions-and-lua-scripting)
+  - [Geospatial Operations](#geospatial-operations)
+  - [Transaction Operations](#transaction-operations)
   - [Pub/Sub Messaging](#pubsub-messaging)
   - [Distributed Locking](#distributed-locking)
-  - [Utility Operations](#utility-operations)
-- [Testing](#testing)
+  - [Stream Operations](#stream-operations)
+  - [Bitmap Operations](#bitmap-operations)
+- [Testing and Building](#testing-and-building)
+- [Repository and Links](#repository-and-links)
 - [License](#license)
+- [Author and Contact](#author-and-contact)
 
 ---
 
 ## Features
 
-- **Complete Redis Data Type Support**: Strings, Numbers, Hashes, Lists, Sets, Sorted Sets, Geospatial, HyperLogLog, Bitmaps, and Streams.
-- **Enterprise Patterns**: Distributed locking (`LockRedisService` with `acquireLock`, `releaseLock`, `waitForLock`, `extendLock`), Redis Transactions (`MULTI`/`EXEC`), Lua scripting, and Pub/Sub messaging.
-- **Automatic JSON Serialization**: Transparently serializes objects on write and deserializes JSON on read.
-- **Flexible Configuration**: Supports zero-config environment variable setup as well as `RedisModule.forRoot()` and `RedisModule.forRootAsync()`.
-- **NestJS 10 / 11 / 12+ Compatible**: Includes a `CACHE_MANAGER` shim backed by `REDIS_CLIENT` (`node-redis` v4+) and `RedisConfigService` for `@nestjs/cache-manager`.
-- **Built-in Observability**: `RedisObservabilityService` tracks cache hits, misses, sets, deletes, errors, command counts, average latency, hit rate, slow command warnings, and custom hooks.
-- **Health Checks**: `RedisHealth` verifies connectivity on module initialization and exposes `check()` for readiness/liveness probes.
+- **15 Specialized Redis Services (119 Facade Methods):** Key-Value, Strings, Numbers, Utility/Lua, Hashes, Sets, Sorted Sets, Lists, HyperLogLog, Geospatial, Transactions, Pub/Sub, Distributed Locks, Streams, and Bitmaps — all accessed through `RedisService`.
+- **Automatic JSON Serialization:** Key-Value and select collection methods serialize objects on write and deserialize JSON on read.
+- **Dual-Generation `@nestjs/cache-manager` Support:** `RedisConfigService` auto-detects `@nestjs/cache-manager` v2 (`cache-manager@v5`, seconds) vs v3+ (`cache-manager@v6/v7`, Keyv `stores`, milliseconds).
+- **Flexible Registration:** `RedisModule` (env defaults), `RedisModule.forRoot(options?)`, and `RedisModule.forRootAsync(options)`.
+- **Observability:** `RedisObservabilityService` tracks hits, misses, sets, deletes, errors, command counts, average latency, hit rate, slow-command warnings, and lifecycle hooks.
+- **Health Checks:** `RedisHealth` verifies connectivity during `onModuleInit()` and exposes `check()` for liveness/readiness probes.
 
 ---
 
 ## Requirements and Compatibility
 
-| Dependency | Supported Versions |
-| --- | --- |
+### Runtime Engines
+
+| Engine | Minimum Version |
+| :--- | :--- |
 | Node.js | `>= 20.17.0` |
-| `@nestjs/common` | `>= 10.0.0` (10, 11, 12+) |
-| `@nestjs/core` | `>= 10.0.0` (10, 11, 12+) |
-| `@nestjs/cache-manager` | `>= 2.0.0` (optional peer dependency) |
+| npm | `>= 10.0.0` |
+
+### Peer Dependencies (Install in Host App)
+
+| Package | Version | Required |
+| :--- | :--- | :--- |
+| `@nestjs/common` | `>= 10.0.0` | Yes (tested on 10, 11, 12+) |
+| `@nestjs/core` | `>= 10.0.0` | Yes (tested on 10, 11, 12+) |
+| `@nestjs/cache-manager` | `>= 2.0.0` | Optional (needed when using `CacheModule` / `RedisConfigService`) |
+
+### Direct Dependencies (Bundled Automatically)
+
+| Package | Version |
+| :--- | :--- |
 | `redis` | `>= 4.7.1` |
 | `cache-manager` | `>= 5.0.0` |
+| `cache-manager-ioredis` | `>= 2.1.0` |
 
 ---
 
 ## Installation
 
-Using npm:
-
 ```bash
+# npm
 npm install @bts-soft/cache
-```
 
-Using pnpm:
-
-```bash
+# pnpm
 pnpm add @bts-soft/cache
-```
 
-Using yarn:
-
-```bash
+# yarn
 yarn add @bts-soft/cache
 ```
 
@@ -98,9 +112,9 @@ yarn add @bts-soft/cache
 
 ## Quick Start
 
-### Default Registration (Environment Variables)
+> **Important:** `RedisModule` is **not** decorated with `@Global()`. Import it in every feature module that injects `RedisService`, `"REDIS_CLIENT"`, `"IRedisService"`, `RedisHealth`, `RedisObservabilityService`, or `RedisConfigService` (or re-export it from a `@Global()` shared module in your app).
 
-Import `RedisModule` directly into your application module. It will automatically read connection settings from environment variables.
+### Default Registration (Environment Variables)
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -114,7 +128,7 @@ export class AppModule {}
 
 ### Synchronous Registration (`forRoot`)
 
-Use `RedisModule.forRoot()` to pass connection and observability options programmatically:
+`RedisModule.forRoot(options: RedisModuleOptions = {})` registers `REDIS_OBSERVABILITY_OPTIONS` only when `options.observability` is provided:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -142,7 +156,9 @@ export class AppModule {}
 
 ### Asynchronous Registration (`forRootAsync`)
 
-Use `RedisModule.forRootAsync()` when loading configuration asynchronously (for example, via `@nestjs/config`):
+`RedisModule.forRootAsync(options: RedisModuleAsyncOptions)` supports `{ imports?, useFactory, inject? }` (`useClass` and `useExisting` are not implemented).
+
+> **Important:** Always coerce `ConfigService.get()` string values explicitly! A raw string `'false'` from `process.env` is **truthy** in JavaScript and would accidentally enable TLS when passed as `tls`.
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -157,10 +173,12 @@ import { RedisModule } from '@bts-soft/cache';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         host: config.get<string>('REDIS_HOST', 'localhost'),
-        port: config.get<number>('REDIS_PORT', 6379),
+        port: Number(config.get<string>('REDIS_PORT', '6379')),
         password: config.get<string>('REDIS_PASSWORD'),
-        db: config.get<number>('REDIS_DB', 0),
-        tls: config.get<boolean>('REDIS_TLS', false),
+        db: Number(config.get<string>('REDIS_DB', '0')),
+        tls:
+          config.get<string>('REDIS_TLS') === 'true' ||
+          config.get<string>('REDISTLS') === 'true',
         observability: {
           enableLogging: true,
           slowCommandThresholdMs: 100,
@@ -176,65 +194,59 @@ export class AppModule {}
 
 ## Environment Variables
 
-When using `RedisModule` without `forRoot` / `forRootAsync`, or when omitting fields in options, the following environment variables are used as fallbacks:
+Used by `createRedisClient()` and `RedisConfigService` when options are omitted:
 
 | Variable | Description | Default |
-| --- | --- | --- |
-| `REDIS_HOST` | Redis server hostname | `localhost` |
+| :--- | :--- | :--- |
+| `REDIS_HOST` | Redis server hostname | `'localhost'` |
 | `REDIS_PORT` | Redis server port | `6379` |
 | `REDIS_PASSWORD` | Redis authentication password | `undefined` |
-| `REDIS_DB` | Redis database index | `0` |
-| `REDIS_TLS` | Enable TLS (`true` or `false`) | `false` |
+| `REDIS_DB` | Redis logical database index | `0` |
+| `REDIS_TLS` | Enable TLS (only exact string `'true'` enables TLS) | `false` |
+| `REDISTLS` | Alias for `REDIS_TLS` (checked if `REDIS_TLS` is not `'true'`) | `false` |
+
+### Programmatic Connection Options & Retry Defaults (`createRedisClient`)
+
+| Option | Type | Default | Behavior |
+| :--- | :--- | :--- | :--- |
+| `connectTimeout` | `number` | `5000` | Socket connection timeout in milliseconds. |
+| `maxRetries` | `number` | `5` | Reconnect strategy uses `Math.min(retries * 100, 3000)` ms; stops with `Error('Could not connect to Redis')` when `retries > maxRetries`. |
+| `tls` | `boolean` | Env check | `createRedisClient` passes a **boolean** (strict cert validation). By contrast, `RedisConfigService` passes `{ rejectUnauthorized: false }` when TLS is enabled. |
 
 ---
 
-## Architecture Overview
+## Architecture and Exported Symbols
 
-`RedisModule` provides and exports the following core components:
+### `RedisModule` Exports
 
-- **`REDIS_CLIENT`**: Singleton `RedisClientType` instance from `node-redis` created via `createRedisClient`.
-- **`RedisService`**: Main facade implementing `IRedisInterface`, delegating to 15 specialized Redis services.
-- **`RedisServiceProvider`**: Factory-based provider for `IRedisInterface`.
-- **`CACHE_MANAGER`**: Minimal `cache-manager` v5-compatible shim backed by `REDIS_CLIENT` and instrumented with `RedisObservabilityService`.
-- **`RedisConfigService`**: `CacheOptionsFactory` for `@nestjs/cache-manager` `CacheModule.registerAsync`.
-- **`RedisObservabilityService`**: In-memory metrics collector, slow-command logger, error logger, and hook dispatcher.
-- **`RedisHealth`**: Lifecycle health verifier (`OnModuleInit`, `OnModuleDestroy`) and on-demand `check()` probe.
+| Provider / Token | Description |
+| :--- | :--- |
+| `"REDIS_CLIENT"` | Singleton `RedisClientType` (`node-redis` v4+) created via `createRedisClient()`. |
+| `RedisService` | Main facade implementing `IRedisInterface`, delegating to 15 internal services. |
+| `RedisServiceProvider` (`"IRedisService"`) | `useExisting: RedisService` alias bound to the string DI token `"IRedisService"`. |
+| `RedisConfigService` | `CacheOptionsFactory` for `@nestjs/cache-manager` `CacheModule.registerAsync`. |
+| `RedisObservabilityService` | In-memory metrics collector, slow-command logger, error logger, and hook dispatcher. |
+| `RedisHealth` | Lifecycle ping verifier (`OnModuleInit`, `OnModuleDestroy`) and `check()` probe. |
 
----
+> **Internal Providers (Not Exported):**
+> - The internal `"CACHE_MANAGER"` shim (which implements `get`, `set`, and `del` only — backed by `REDIS_CLIENT` and instrumented with `RedisObservabilityService`) is **provided internally** to `CoreRedisService` and is **not** exported by `RedisModule`.
+> - The 15 specialized service classes under `src/redis/services/` and the `createRedisKeyvStore` helper (`CACHE_KEY_PREFIX = "bts:cache:"`) are **internal** and not re-exported from `@bts-soft/cache`. Always consume Redis operations through `RedisService`.
 
-## Using `CACHE_MANAGER`
+### Public Package Barrel Exports (`@bts-soft/cache`)
 
-`RedisModule` exports a `CACHE_MANAGER` provider compatible with NestJS caching patterns:
-
-```typescript
-import { Inject, Injectable } from '@nestjs/common';
-
-@Injectable()
-export class UsersService {
-  constructor(@Inject('CACHE_MANAGER') private readonly cacheManager: any) {}
-
-  async getUser(id: string) {
-    const cached = await this.cacheManager.get(`user:${id}`);
-    if (cached) return cached;
-
-    const user = { id, name: 'Alice' };
-    await this.cacheManager.set(`user:${id}`, user, 60); // TTL in seconds
-    return user;
-  }
-
-  async invalidateUser(id: string) {
-    await this.cacheManager.del(`user:${id}`);
-  }
-}
-```
-
-Every `get`, `set`, and `del` call through `CACHE_MANAGER` is automatically recorded in `RedisObservabilityService`.
+- **Module & Options:** `RedisModule`, `RedisModuleOptions`, `RedisModuleAsyncOptions`
+- **Facade & Interface:** `RedisService`, `RedisServiceProvider`, `IRedisInterface`
+- **Client Factory:** `createRedisClient`, `RedisClientModuleOptions`
+- **Cache Config:** `RedisConfigService`
+- **Health:** `RedisHealth`, `RedisHealthStatus`
+- **Observability:** `RedisObservabilityService`, `REDIS_OBSERVABILITY_OPTIONS`, `RedisObservabilityOptions`, `RedisObservabilityHooks`, `RedisMetricsSnapshot`
+- **Constants:** `ListConstant` (`'BEFORE' | 'AFTER'`), `SCORE` (`'SCORE'`)
 
 ---
 
 ## Using `RedisConfigService` with `CacheModule`
 
-If you use `@nestjs/cache-manager` directly with `CacheModule.registerAsync`, you can pass `RedisConfigService`:
+Pass `RedisConfigService` to `@nestjs/cache-manager` `CacheModule.registerAsync`:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -253,11 +265,25 @@ import { RedisModule, RedisConfigService } from '@bts-soft/cache';
 export class AppModule {}
 ```
 
+### Dual-Generation Behavior (`@nestjs/cache-manager`)
+
+`RedisConfigService` inspects the installed `@nestjs/cache-manager/package.json` major version (defaulting to modern mode if detection fails):
+
+- **Legacy (`v2` / `cache-manager@v5`):** Sets `ttl: 3600` (**seconds**) and uses `store: cache-manager-ioredis`.
+- **Modern (`v3+` / NestJS 11 & 12 / `cache-manager@v6/v7`):** Sets `ttl: 3600 * 1000` (**milliseconds**) and attaches `stores: [createRedisKeyvStore(redisClient)]` when `REDIS_CLIENT` is available.
+  - All `CacheModule` keys are isolated under the prefix `CACHE_KEY_PREFIX = "bts:cache:"`.
+  - `clear()` scans and deletes only `bts:cache:*` keys in batches of 500 (never calls `FLUSHDB`).
+  - `disconnect()` is intentionally omitted so the shared `REDIS_CLIENT` stays connected.
+  - If `REDIS_CLIENT` is not injected, a one-time warning is logged and `options.stores` is left unset (falling back to in-memory cache on modern `cache-manager`).
+- Always configures `isGlobal: true`, `family: 4`, and `retryStrategy` (up to 10 retries, backoff `Math.min(times * 100, 5000)` ms).
+
 ---
 
 ## Observability and Metrics
 
-`RedisObservabilityService` is exported by `RedisModule` and can be injected into any service or controller.
+Inject `RedisObservabilityService` to read or reset metrics, or configure it via `RedisModule.forRoot({ observability })` / `RedisModule.forRootAsync(...)` (string DI token: `REDIS_OBSERVABILITY_OPTIONS = "REDIS_OBSERVABILITY_OPTIONS"`).
+
+> **Scope Note:** Automatic tracking runs inside the internal `"CACHE_MANAGER"` shim (`get`, `set`, `del`). `CoreRedisService.set`, `update`, `get`, `getOrSet`, and `del` go through this shim. `CoreRedisService.setForever`, `mSet`, `setNX`, and the other 14 specialized services talk to `REDIS_CLIENT` directly and bypass automatic observability tracking unless you call `recordHit`/`recordMiss`/`recordSet`/`recordDelete`/`recordError` yourself.
 
 ### Metrics Snapshot
 
@@ -276,25 +302,31 @@ export class MetricsController {
 }
 ```
 
-`RedisMetricsSnapshot` contains:
-
-| Field | Type | Description |
-| --- | --- | --- |
+| Field | Type | Notes |
+| :--- | :--- | :--- |
 | `hits` | `number` | Total cache hits |
 | `misses` | `number` | Total cache misses |
 | `sets` | `number` | Total cache set operations |
 | `deletes` | `number` | Total cache delete operations |
 | `errors` | `number` | Total failed operations |
 | `totalCommands` | `number` | Total tracked operations |
-| `totalLatencyMs` | `number` | Cumulative latency in milliseconds |
-| `avgLatencyMs` | `number` | Average operation latency in milliseconds |
-| `hitRate` | `number` | Ratio of `hits / (hits + misses)` between `0` and `1` |
+| `totalLatencyMs` | `number` | Cumulative latency in ms |
+| `avgLatencyMs` | `number` | Rounded to 2 decimal places (`0` when `totalCommands === 0`) |
+| `hitRate` | `number` | `hits / (hits + misses)` rounded to 4 decimal places (`0` when no reads) |
 
-You can reset counters at any time using `observability.resetMetrics()`.
+### Methods on `RedisObservabilityService`
 
-### Observability Hooks and Slow Command Logging
+- `getMetrics(): RedisMetricsSnapshot`
+- `resetMetrics(): void`
+- `recordHit(key: string, durationMs: number): void`
+- `recordMiss(key: string, durationMs: number): void`
+- `recordSet(key: string, durationMs: number): void`
+- `recordDelete(key: string, durationMs: number): void`
+- `recordError(operation: string, error: unknown, durationMs: number): void` *(increments `errors`, `totalCommands`, `totalLatencyMs` and logs the error; does not trigger `onSlowCommand`)*
 
-You can attach custom hooks (for Prometheus, OpenTelemetry, Datadog, etc.) and configure slow command thresholds:
+### Options and Hooks
+
+Defaults: `enableLogging = true`, `slowCommandThresholdMs = 100` (slow command check triggers when `durationMs >= slowCommandThresholdMs`).
 
 ```typescript
 RedisModule.forRoot({
@@ -317,7 +349,10 @@ RedisModule.forRoot({
 
 ## Health Checks
 
-`RedisHealth` automatically runs `PING` during `onModuleInit()` using NestJS `Logger`. You can also inject `RedisHealth` to perform on-demand readiness/liveness checks:
+`RedisHealth` implements `OnModuleInit` and `OnModuleDestroy`:
+- **`onModuleInit()`:** Executes `PING`. If the startup `PING` fails, logs the error and **rethrows** so the host application decides how to handle startup failure (no hard `process.exit(1)`).
+- **`onModuleDestroy()`:** Calls `await redisClient.disconnect()` if the client is open.
+- **`check()`:** On-demand probe returning `{ status: 'up' | 'down', latencyMs: number, error?: string }`.
 
 ```typescript
 import { Controller, Get } from '@nestjs/common';
@@ -334,21 +369,9 @@ export class HealthController {
 }
 ```
 
-`check()` returns:
-
-```typescript
-{
-  status: 'up' | 'down',
-  latencyMs: number,
-  error?: string
-}
-```
-
 ---
 
-## API Reference
-
-Inject `RedisService` to access all Redis operations through a single facade:
+## API Reference (`RedisService` — All 119 Methods)
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -362,154 +385,234 @@ export class ExampleService {
 
 ### Core Key-Value Operations
 
-- `set(key, value, ttl?)`: Store a string or JSON-serializable value with optional TTL (seconds).
-- `get<T>(key)`: Retrieve and automatically parse JSON values.
-- `del(key)`: Delete a key.
-- `flushAll()`: Clear all keys in the Redis instance.
-- `mSet(entries, ttl?)`: Set multiple key-value pairs.
-- `mGet<T>(keys)`: Retrieve multiple keys at once.
+- `set<T>(key: string, value: T, ttl = 3600): Promise<void>` — Store a value with TTL in seconds (default `3600`).
+- `setForever<T>(key: string, value: T): Promise<void>` — Store a value without expiration.
+- `update<T>(key: string, value: T, ttl = 3600): Promise<void>` — Update a key's value and TTL.
+- `get<T>(key: string): Promise<T | null>` — Retrieve and deserialize a cached value.
+- `getOrSet<T>(key: string, factoryFn: () => Promise<T>, ttlSeconds = 3600): Promise<T>` — Cache-aside helper.
+- `del(key: string): Promise<void>` — Delete a key (deletes via cache shim and `REDIS_CLIENT`).
+- `mSet<T = unknown>(data: Record<string, T>): Promise<void>` — Set multiple key-value pairs (no TTL parameter).
+- `setNX<T>(key: string, value: T, ttlSeconds?: number): Promise<boolean>` — Set only if the key does not exist.
 
 ### String Operations
 
-- `setString(key, value, ttl?)`
-- `getString(key)`
-- `append(key, value)`
-- `getRange(key, start, end)`
-- `setRange(key, offset, value)`
-- `strLen(key)`
+- `getSet<T>(key: string, value: T): Promise<string | null>`
+- `strlen(key: string): Promise<number>` *(lowercase `l`)*
+- `append(key: string, value: string): Promise<number>`
+- `getRange(key: string, start: number, end: number): Promise<string>`
+- `setRange(key: string, offset: number, value: string): Promise<number>`
+- `mGet(keys: string[]): Promise<(string | null)[]>` *(returns raw strings, not JSON-parsed)*
 
 ### Number Operations
 
-- `incr(key)` / `incrBy(key, increment)` / `incrByFloat(key, increment)`
-- `decr(key)` / `decrBy(key, decrement)`
+- `incr(key: string): Promise<number>`
+- `incrBy(key: string, increment: number): Promise<number>`
+- `incrByFloat(key: string, increment: number): Promise<string>`
+- `decr(key: string): Promise<number>`
+- `decrBy(key: string, decrement: number): Promise<number>`
+
+### Utility and Lua Scripting Operations
+
+- `exists(key: string): Promise<number>`
+- `expire(key: string, seconds: number): Promise<boolean>`
+- `ttl(key: string): Promise<number>`
+- `pttl(key: string): Promise<number>` *(all lowercase)*
+- `persist(key: string): Promise<boolean>`
+- `delByPattern(pattern: string): Promise<number>`
+- `eval<T>(script: string, keys: string[], args: string[]): Promise<T>`
 
 ### Hash Operations
 
-- `hSet(key, field, value)` / `hGet<T>(key, field)`
-- `hMSet(key, data)` / `hMGet<T>(key, fields)`
-- `hGetAll<T>(key)`
-- `hDel(key, fields)`
-- `hExists(key, field)`
-- `hKeys(key)` / `hVals<T>(key)` / `hLen(key)`
-- `hIncrBy(key, field, increment)`
-
-### List Operations
-
-- `lPush(key, values)` / `rPush(key, values)`
-- `lPop<T>(key)` / `rPop<T>(key)`
-- `lRange<T>(key, start, stop)`
-- `lLen(key)` / `lTrim(key, start, stop)`
-- `lRem(key, count, value)`
-- `rPopLPush<T>(source, destination)`
+- `hSet<T>(key: string, field: string, value: T): Promise<number>`
+- `hGet<T>(key: string, field: string): Promise<T | null>`
+- `hGetAll<T>(key: string): Promise<Record<string, T>>`
+- `hDel(key: string, field: string): Promise<number>` *(single field)*
+- `hExists(key: string, field: string): Promise<boolean>`
+- `hKeys(key: string): Promise<string[]>`
+- `hVals<T>(key: string): Promise<T[]>`
+- `hLen(key: string): Promise<number>`
+- `hIncrBy(key: string, field: string, increment: number): Promise<number>`
+- `hIncrByFloat(key: string, field: string, increment: number): Promise<number>`
+- `hSetNX<T>(key: string, field: string, value: T): Promise<boolean>`
 
 ### Set Operations
 
-- `sAdd(key, members)` / `sRem(key, members)`
-- `sMembers<T>(key)` / `sIsMember(key, member)`
-- `sCard(key)` / `sPop<T>(key, count?)`
-- `sInter<T>(keys)` / `sUnion<T>(keys)` / `sDiff<T>(keys)`
+- `sAdd(key: string, ...members: string[]): Promise<number>` *(variadic)*
+- `sRem(key: string, ...members: string[]): Promise<number>` *(variadic)*
+- `sMembers(key: string): Promise<string[]>`
+- `sIsMember(key: string, member: string): Promise<boolean>`
+- `sCard(key: string): Promise<number>`
+- `sPop(key: string, count?: number): Promise<string[]>`
+- `sMove(source: string, destination: string, member: string): Promise<boolean>`
+- `sDiff(...keys: string[]): Promise<string[]>` *(variadic)*
+- `sDiffStore(destination: string, ...keys: string[]): Promise<number>` *(variadic)*
+- `sInter(...keys: string[]): Promise<string[]>` *(variadic)*
+- `sInterStore(destination: string, ...keys: string[]): Promise<number>` *(variadic)*
+- `sUnion(...keys: string[]): Promise<string[]>` *(variadic)*
+- `sUnionStore(destination: string, ...keys: string[]): Promise<number>` *(variadic)*
 
 ### Sorted Set Operations
 
-- `zAdd(key, score, member)` / `zRem(key, members)`
-- `zRange<T>(key, start, stop)` / `zRevRange<T>(key, start, stop)`
-- `zRangeByScore<T>(key, min, max)`
-- `zScore(key, member)` / `zRank(key, member)` / `zRevRank(key, member)`
-- `zCard(key)` / `zIncrBy(key, increment, member)`
+- `zAdd(key: string, score: number, member: string): Promise<number>`
+- `zRange(key: string, start: number, stop: number, withScores = false): Promise<string[]>`
+- `zRangeByScore(key: string, min: number | string, max: number | string, withScores = false): Promise<string[]>`
+- `zRevRange(key: string, start: number, stop: number, withScores = false): Promise<string[]>`
+- `zCard(key: string): Promise<number>`
+- `zScore(key: string, member: string): Promise<number | null>`
+- `zRank(key: string, member: string): Promise<number | null>`
+- `zRevRank(key: string, member: string): Promise<number | null>`
+- `zIncrBy(key: string, increment: number, member: string): Promise<string>`
+- `zRem(key: string, member: string): Promise<number>` *(single member)*
+- `zRemRangeByRank(key: string, start: number, stop: number): Promise<number>`
+- `zRemRangeByScore(key: string, min: number | string, max: number | string): Promise<number>`
+- `zCount(key: string, min: number | string, max: number | string): Promise<number>`
+- `zUnionStore(destKey: string, sourceKeys: string[]): Promise<number>`
+- `zInterStore(destKey: string, sourceKeys: string[]): Promise<number>`
 
-### Geospatial Operations
+### List Operations
 
-- `geoAdd(key, longitude, latitude, member)`
-- `geoPos(key, members)`
-- `geoDist(key, member1, member2, unit?)`
-- `geoSearch(key, from, by, options?)`
+- `lPush(key: string, ...values: unknown[]): Promise<number>` *(variadic)*
+- `rPush(key: string, ...values: unknown[]): Promise<number>` *(variadic)*
+- `lPop<T>(key: string): Promise<T | null>`
+- `rPop<T>(key: string): Promise<T | null>`
+- `lRange<T>(key: string, start: number, stop: number): Promise<T[]>`
+- `lLen(key: string): Promise<number>`
+- `lIndex<T>(key: string, index: number): Promise<T | null>`
+- `lInsert<T, U>(key: string, pivot: T, value: U, position: ListConstant): Promise<number>`
+- `lRem(key: string, count: number, value: unknown): Promise<number>`
+- `lTrim(key: string, start: number, stop: number): Promise<string>`
+- `rPopLPush<T>(source: string, destination: string): Promise<T | null>`
+- `lSet<T>(key: string, index: number, value: T): Promise<string>`
+- `lPos<T>(key: string, value: T, options?: { RANK?: number; COUNT?: number; MAXLEN?: number }): Promise<number | number[] | null>`
 
 ### HyperLogLog Operations
 
-- `pfAdd(key, elements)`
-- `pfCount(keys)`
-- `pfMerge(destination, sources)`
+- `pfAdd(key: string, ...elements: string[]): Promise<number>` *(variadic)*
+- `pfCount(...keys: string[]): Promise<number>` *(variadic)*
+- `pfMerge(destKey: string, ...sourceKeys: string[]): Promise<string>` *(variadic)*
+- `pfDebug(key: string): Promise<unknown>`
+- `pfClear(key: string): Promise<number>`
 
-### Bitmap Operations
+### Geospatial Operations
 
-- `setBit(key, offset, value)` / `getBit(key, offset)`
-- `bitCount(key, start?, end?)`
-- `bitOp(operation, destKey, keys)`
-- `bitPos(key, bit, start?, end?)`
+- `geoAdd(key: string, longitude: number, latitude: number, member: string): Promise<number>`
+- `geoPos(key: string, member: string): Promise<{ longitude: string; latitude: string } | null>` *(single member)*
+- `geoDist(key: string, member1: string, member2: string, unit: 'm' | 'km' | 'mi' | 'ft' = 'km'): Promise<number | null>`
+- `geoHash(key: string, member: string): Promise<string | null>`
+- `geoRemove(key: string, member: string): Promise<number>`
 
-### Stream Operations
+### Transaction Operations
 
-- `xAdd(key, id, message)`
-- `xRead(streams, options?)`
-- `xRange(key, start, end, count?)`
-- `xLen(key)`
-- `xDel(key, ids)`
-- `xGroupCreate(key, group, id, mkStream?)`
-- `xReadGroup(group, consumer, streams, options?)`
-- `xAck(key, group, ids)`
-
-### Transactions and Lua Scripting
-
-- `multi(commands)`
-- `eval(script, keys, args)`
+- `multiExecute(commands: ...): Promise<unknown[]>`
+- `watch(keys: string[]): Promise<void>`
+- `unwatch(): Promise<void>`
+- `withTransaction(keysToWatch: string[], transactionFn: (multi: any) => Promise<void> | void, maxRetries = 3): Promise<unknown[]>`
+- `discard(): Promise<void>`
+- `transactionGetSet<T>(key: string, value: T): Promise<T | null>`
 
 ### Pub/Sub Messaging
 
-- `publish(channel, message)`
-- `subscribe(channel, callback)`
-- `unsubscribe(channel)`
+- `publish<T>(channel: string, message: T): Promise<number>`
+- `subscribe(channel: string, callback: (message: string, channel: string) => void): Promise<void>` *(attempts JSON parsing before invoking callback)*
+- `pSubscribe(pattern: string, callback: (message: string, channel: string) => void): Promise<void>` *(attempts JSON parsing before invoking callback)*
+- `unsubscribe(channel: string): Promise<void>`
+- `pUnsubscribe(pattern: string): Promise<void>`
+- `getSubscriptions(): Promise<void>` *(forwards Redis `sendCommand` result)*
+- `getChannels(pattern?: string): Promise<void>` *(forwards Redis `sendCommand` result)*
+- `getSubCount(...channels: string[]): Promise<void>` *(forwards Redis `sendCommand` result)*
+- `createMessageHandler<T>(handler: (data: T, channel: string) => void): (message: string, channel: string) => void`
 
 ### Distributed Locking
 
-- `acquireLock(key, ttlMs, value?)`
-- `releaseLock(key, value)`
-- `extendLock(key, value, ttlMs)`
-- `waitForLock(key, ttlMs, maxRetries?, retryDelayMs?)`
+> **Important:** Pass your **own unique token** (e.g. `randomUUID()`) as the 2nd argument (`value`), because `acquireLock` returns Redis's `'OK'` (or `null`), **not** the generated owner token. Passing the same `ownerToken` to `releaseLock` ensures safe release.
 
-### Utility Operations
+- `acquireLock(lockKey: string, value = Date.now().toString(), ttlMs = 10000): Promise<string | null>` *(returns `'OK'` or `null`)*
+- `releaseLock(lockKey: string, value: string): Promise<number>`
+- `extendLock(lockKey: string, value: string, ttlMs = 10000): Promise<number>`
+- `isLocked(lockKey: string): Promise<boolean>`
+- `getLockValue(lockKey: string): Promise<string | null>`
+- `waitForLock(lockKey: string, value = Date.now().toString(), ttlMs = 10000, retryIntervalMs = 100, timeoutMs = 5000): Promise<boolean>`
 
-- `exists(key)`
-- `expire(key, seconds)` / `pExpire(key, milliseconds)`
-- `ttl(key)` / `pTtl(key)`
-- `persist(key)`
-- `rename(oldKey, newKey)`
-- `type(key)`
-- `scan(pattern?, count?)`
+```typescript
+import { randomUUID } from 'crypto';
+
+const ownerToken = randomUUID();
+const acquired = await this.redis.acquireLock(`lock:${resource}`, ownerToken, 10_000);
+if (acquired === 'OK') {
+  try {
+    // Critical section
+  } finally {
+    await this.redis.releaseLock(`lock:${resource}`, ownerToken);
+  }
+}
+```
+
+### Stream Operations
+
+- `xAdd<T>(stream: string, message: Record<string, T>, id = '*'): Promise<string>` *(note: `message` is 2nd arg, `id` is 3rd)*
+- `xRead<T>(streams: { key: string; id: string }[], count?: number, blockMs?: number): Promise<unknown>`
+- `xGroupCreate(stream: string, groupName: string, startId = '$', makeStream = true): Promise<string>`
+- `xReadGroup<T>(groupName: string, consumerName: string, streams: { key: string; id: string }[], count?: number, blockMs?: number): Promise<unknown>`
+- `xAck(stream: string, groupName: string, ...ids: string[]): Promise<number>` *(variadic)*
+- `xLen(stream: string): Promise<number>`
+
+### Bitmap Operations
+
+- `setBit(key: string, offset: number, value: 0 | 1): Promise<number>`
+- `getBit(key: string, offset: number): Promise<number>`
+- `bitCount(key: string, start?: number, end?: number): Promise<number>` *(passes range only when both `start` and `end` are defined)*
+- `bitOp(operation: 'AND' | 'OR' | 'XOR' | 'NOT', destKey: string, ...srcKeys: string[]): Promise<number>` *(variadic)*
 
 ---
 
-## Testing
-
-### Unit Tests
-
-Unit tests use Vitest and `ioredis-mock` and do not require a running Redis server:
+## Testing and Building
 
 ```bash
+# Build TypeScript output to dist/
+npm run build
+
+# Clean dist/
+npm run clean
+
+# Unit tests (Vitest + ioredis-mock — no running Redis required)
 npm test
-```
-
-Run with coverage:
-
-```bash
+npm run test:watch
 npm run test:cov
-```
 
-### End-to-End (E2E) Tests
-
-E2E tests run against a real Redis container via Docker Compose:
-
-```bash
+# End-to-End tests (Docker Compose redis:7-alpine on port 6380)
 npm run test:e2e
-```
 
-If you already have a local Redis instance running on the configured E2E port:
-
-```bash
+# E2E against a local Redis running on localhost:6380 (DB index 9 by default)
 npm run test:e2e:local
 ```
 
 ---
 
+## Repository and Links
+
+- **npm Package:** [@bts-soft/cache](https://www.npmjs.com/package/@bts-soft/cache)
+- **GitHub Source:** [packages/cache](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/cache)
+- **Monorepo Root:** [Omar-Sa6ry/bts-soft](https://github.com/Omar-Sa6ry/bts-soft)
+- **Issues Tracker:** [bts-soft Issues](https://github.com/Omar-Sa6ry/bts-soft/issues)
+
+---
+
 ## License
 
-MIT - Omar Sabry
+MIT — Omar Sabry ([LICENSE](https://opensource.org/licenses/MIT))
+
+---
+
+## Author and Contact
+
+Built and maintained by **Omar Sabry** — Backend Software Engineer.
+
+| Platform | Contact / Link |
+| :--- | :--- |
+| **NPM** | [https://www.npmjs.com/~omarsabry](https://www.npmjs.com/~omarsabry) |
+| **GitHub** | [https://github.com/Omar-Sa6ry](https://github.com/Omar-Sa6ry) |
+| **Portfolio** | [https://omarsabry.vercel.app/](https://omarsabry.vercel.app/) |
+| **LinkedIn** | [https://www.linkedin.com/in/engomarsabry](https://www.linkedin.com/in/engomarsabry) |
+| **Email** | [omarsabry.dev@gmail.com](mailto:omarsabry.dev@gmail.com) |
+| **Phone** | `+201091854368` |
+| **WhatsApp** | [https://wa.me/201091854368](https://wa.me/201091854368) |
