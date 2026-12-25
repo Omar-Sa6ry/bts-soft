@@ -44,9 +44,12 @@ export class UploadNotificationController implements IUploadObserver {
       filter(event => event.jobId === jobId),
       map(event => ({
         data: {
+          ...event.data,
           type: event.type,
-          ...event.data
-        }
+          ...(typeof event.data.type === 'string'
+            ? { uploadType: event.data.type }
+            : {}),
+        },
       }))
     );
   }

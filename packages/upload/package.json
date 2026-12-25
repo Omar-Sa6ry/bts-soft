@@ -1,9 +1,34 @@
-﻿{
+{
   "name": "@bts-soft/upload",
-  "version": "1.7.2",
-  "description": "Upload package for NestJS + GraphQL using Cloudinary with Strategy + Command + Observer patterns.",
-  "author": "Omar Sabry",
+  "version": "1.7.3",
+  "description": "Standalone NestJS & GraphQL media upload engine with Cloudinary and local storage, resumable chunked uploads, BullMQ processing, SSE progress streaming, webhooks, CDN helpers, and token-bucket rate limiting.",
+  "author": {
+    "name": "Omar Sabry",
+    "email": "omarsabry.dev@gmail.com",
+    "url": "https://omarsabry.vercel.app/"
+  },
   "license": "MIT",
+  "keywords": [
+    "nestjs",
+    "upload",
+    "cloudinary",
+    "graphql",
+    "rest",
+    "chunked-upload",
+    "bullmq",
+    "sse",
+    "cdn",
+    "bts-soft"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Omar-Sa6ry/bts-soft.git",
+    "directory": "packages/upload"
+  },
+  "homepage": "https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/upload#readme",
+  "bugs": {
+    "url": "https://github.com/Omar-Sa6ry/bts-soft/issues"
+  },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
@@ -21,7 +46,7 @@
     "test:e2e": "vitest run test --passWithNoTests"
   },
   "dependencies": {
-    "@bts-soft/cache": "1.2.0",
+    "@bts-soft/cache": "^1.2.5",
     "@nestjs/bullmq": ">=11.0.0",
     "bullmq": ">=5.0.0",
     "class-transformer": ">=0.5.1",

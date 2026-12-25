@@ -59,7 +59,7 @@
 
 The ecosystem consists of two tightly integrated repositories:
 
-1. **[`Omar-Sa6ry/bts-soft`](https://github.com/Omar-Sa6ry/bts-soft)** (`v1.1.3`) — The **pnpm monorepo** hosting **6 published npm packages**:
+1. **[`Omar-Sa6ry/bts-soft`](https://github.com/Omar-Sa6ry/bts-soft)** (`v1.1.4`) — The **pnpm monorepo** hosting **6 published npm packages**:
    - **`@bts-soft/core`** — Unified meta-package bundling `notifications`, `cache`, `validation`, and `common` at pinned, integration-tested versions.
    - **`@bts-soft/notifications`** — Enterprise 13-channel BullMQ notification engine with circuit breakers, DLQ, DLR, outbox relay, deduplication, SSRF protection, and Handlebars/i18n templates.
    - **`@bts-soft/validation`** — 15 composite DTO validation decorators, `LowerWords`/`CapitalizeWords`, internal SQL injection regex, patched `ValidationPipe`, and a 5-algorithm rate-limiting engine for REST & GraphQL.

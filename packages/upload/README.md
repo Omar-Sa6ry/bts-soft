@@ -1,192 +1,159 @@
 # @bts-soft/upload
 
-Enterprise-grade media orchestration, chunked multipart uploading, and CDN management toolkit for NestJS and GraphQL.
+[![npm version](https://img.shields.io/npm/v/@bts-soft/upload?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/upload)
+[![npm downloads](https://img.shields.io/npm/dm/@bts-soft/upload?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/upload)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20.17.0-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![NestJS](https://img.shields.io/badge/NestJS-%3E%3D11.0.0-E0234E?style=flat-square&logo=nestjs&logoColor=white)](https://nestjs.com)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](https://opensource.org/licenses/MIT)
 
-[![npm version](https://img.shields.io/npm/v/@bts-soft/upload.svg)](https://www.npmjs.com/package/@bts-soft/upload)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D20.17.0-brightgreen.svg)](https://nodejs.org)
-[![NestJS Version](https://img.shields.io/badge/nestjs-%3E%3D11.0.0-red.svg)](https://nestjs.com)
+Standalone enterprise media orchestration, resumable chunked uploading, and CDN URL transformation toolkit for NestJS (REST & GraphQL). Built with **Strategy**, **Command**, **Observer**, **Factory**, and **Facade** design patterns.
 
 ---
 
-## Overview
+## Table of Contents
 
-`@bts-soft/upload` is an enterprise media processing and asset lifecycle management system tailored specifically for NestJS applications using REST or GraphQL. Engineered around classic design patterns (Strategy, Command, Observer, Factory, and Facade), the package decouples business logic from physical storage providers and execution layers.
-
-It offers runtime switching between local disk storage and Cloudinary, resilient resumable chunked uploads, distributed rate limiting with Token Bucket algorithm backed by Redis, asynchronous chunk assembly through BullMQ, real-time client notifications via Server-Sent Events (SSE), Cloudinary webhook ingestion, SHA-256 deduplication, and automated CDN URL rewriting.
+- [Architectural Highlights](#architectural-highlights)
+- [System Architecture](#system-architecture)
+- [Installation and Dependencies](#installation-and-dependencies)
+- [Environment Configuration](#environment-configuration)
+- [Module Registration](#module-registration)
+- [REST API Usage (`UploadService`)](#rest-api-usage-uploadservice)
+- [GraphQL Upload Integration](#graphql-upload-integration)
+- [Resumable Chunked Uploads](#resumable-chunked-uploads)
+- [Real-Time Progress Streaming (SSE)](#real-time-progress-streaming-sse)
+- [Cloudinary Webhooks](#cloudinary-webhooks)
+- [CDN Service](#cdn-service)
+- [Rate Limiting, Jobs, Observers, Commands, Strategies and DTOs](#rate-limiting-jobs-observers-commands-strategies-and-dtos)
+- [Supported File Formats and Limits](#supported-file-formats-and-limits)
+- [Testing and Building](#testing-and-building)
+- [Repository and Links](#repository-and-links)
+- [License](#license)
+- [Author and Contact](#author-and-contact)
 
 ---
 
 ## Architectural Highlights
 
-* **Multi-Provider Strategy**: Switch seamlessly between local filesystem storage (`UploadProvider.LOCAL`) and Cloudinary (`UploadProvider.CLOUDINARY`) without changing application service logic.
-* **Resumable Chunked Ingestion**: Handles large file streams by saving individual indexed parts (`.part`), providing uploaded chunk tracking (`getUploadedChunks`), and assembling the final binary on demand.
-* **Distributed Rate Limiting**: Built-in Token Bucket algorithm utilizing `@bts-soft/cache` (Redis) for distributed multi-instance clusters, complete with transparent fallback to an in-memory token store.
-* **Asynchronous Queue Processing**: Integrates directly with BullMQ (`UploadQueueService` and `UploadProcessor`) to offload CPU- and I/O-intensive chunk merging and cloud synchronization away from the main Node.js event loop.
-* **Server-Sent Events (SSE) Streaming**: Dedicated endpoints allow frontends to receive real-time progression percentages (0% to 100%) and terminal status events (`created`, `progress`, `completed`, `failed`).
-* **Protocol Neutral**: First-class support for REST (Express, `multer`, `@UploadedFile()`) and GraphQL (`graphql-upload-minimal`, `GraphQLUpload`, `CreateImageDto`, `CreateVideoDto`).
-* **Design Patterns Core**:
-  * **Strategy Pattern**: Decoupled implementations for upload (`IUploadStrategy`) and deletion (`IDeleteStrategy`).
-  * **Command Pattern**: Encapsulated operations (`UploadCommand`, `DeleteCommand`) ensuring transactional execution and backward-compatible specialized variants.
-  * **Observer Pattern**: Publish-subscribe event lifecycle (`IUploadObserver`, `LoggingObserver`, `UploadNotificationController`) for upload/delete audit trails and monitoring.
-  * **Factory Pattern**: Centralized client initialization (`UploadServiceFactory`).
+- **Multi-Provider Strategy:** Switch between Cloudinary (`UploadProvider.CLOUDINARY`) and local disk (`UploadProvider.LOCAL`) via `UPLOAD_PROVIDER`.
+- **Resumable Chunked Uploads:** Saves `.part` files in `LocalChunkStorage`, tracks uploaded chunk indices via `getUploadedChunks()`, and merges chunks on final upload (**synchronous by default**; pass `options: { async: true }` to offload provider upload to BullMQ `upload-queue`).
+- **Token-Bucket Chunk Rate Limiter:** `RateLimiterService.consume(key)` enforces quotas via Redis (`@bts-soft/cache`) with in-memory fallback.
+- **Protocol Neutral:** Supports REST (`multer` / streams / buffers) and GraphQL (`graphql-upload-minimal`, `setupGraphqlUpload`).
+- **Real-Time SSE & Webhooks:** Ships `UploadNotificationController` (`GET /upload/jobs/:jobId/stream`) and `UploadWebhookController` (`POST /upload/webhooks/cloudinary`).
 
 ---
 
 ## System Architecture
 
-```mermaid
-flowchart TD
-    Client[Client Request] --> RL[RateLimiterService - Token Bucket]
-    RL -->|Allowed| Val[FileValidatorService]
-    RL -->|Rate Limited| E429[HTTP 429 Too Many Requests]
-    
-    Val -->|REST or GraphQL| Ctrl[Upload Controllers]
-    Val -->|Validation Error| E400[HTTP 400 Bad Request]
-    
-    Ctrl -->|Single File| US[UploadService Facade]
-    Ctrl -->|Chunks| CUS[ChunkedUploadService]
-    
-    US --> Cmd[UploadCommand / DeleteCommand]
-    Cmd --> Strat{Active Storage Strategy}
-    Strat -->|Local| LUS[LocalUploadStrategy / LocalDeleteStrategy]
-    Strat -->|Cloudinary| CUS_STRAT[CloudinaryUploadStrategy / CloudinaryDeleteStrategy]
-    
-    CUS --> LCS[LocalChunkStorage]
-    LCS -->|Last Chunk Received| UQS[UploadQueueService]
-    UQS -->|Enqueue Job| BMQ[(BullMQ Queue)]
-    
-    BMQ --> Proc[UploadProcessor Worker]
-    Proc --> Merge[Merge Binary Chunks]
-    Merge --> Cmd
-    
-    CUS --> SSE[UploadNotificationController - SSE Stream]
-    SSE -->|Progress 0-100%| Client
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Omar-Sa6ry/bts-soft/main/packages/upload/assets/upload-architecture.png" alt="@bts-soft/upload Architecture" width="100%" />
+</p>
+
+```text
+Single-File Upload (REST / GraphQL)
+  Client --> InputProcessorService --> FileValidatorService --> UploadService
+    --> UploadCommand / DeleteCommand --> UploadServiceFactory / Strategy
+         |-- UploadProvider.CLOUDINARY: CloudinaryUploadStrategy / CloudinaryDeleteStrategy
+         +-- UploadProvider.LOCAL:      LocalUploadStrategy / LocalDeleteStrategy
+
+Resumable Chunked Upload (Consumer Controller -> ChunkedUploadService)
+  Client --> RateLimiterService.consume(key) [false -> 429 Too Many Requests]
+    --> LocalChunkStorage (save .part chunks)
+    --> On last chunk: merge chunks inside ChunkedUploadService
+         |-- async: false (default) --> Upload immediately via active strategy
+         +-- async: true            --> UploadQueueService ('upload-queue' / 'assemble-and-upload')
+                                          --> UploadProcessor streams mergedPath to provider
+    --> UploadJobService notifies IUploadObserver & UploadNotificationController (SSE)
 ```
 
 ---
 
-## System Requirements
-
-* **Node.js**: `>= 20.17.0`
-* **npm**: `>= 10.0.0`
-* **NestJS**: `>= 11.0.0`
-* **TypeScript**: `>= 5.0.0`
-* **Redis** *(Optional, recommended for distributed environments)*: `>= 6.2.0`
-
----
-
-## Installation
+## Installation and Dependencies
 
 ```bash
-npm install @bts-soft/upload @bts-soft/cache
+# npm
+npm install @bts-soft/upload @nestjs/common @nestjs/core @nestjs/config --legacy-peer-deps
+
+# pnpm
+pnpm add @bts-soft/upload @nestjs/common @nestjs/core @nestjs/config
 ```
 
-### Peer Dependencies
+> **Note:** Pass `--legacy-peer-deps` with `npm` due to transitive `@nestjs/bullmq` / `bullmq` peer-dependency ranges across NestJS 11 & 12 projects.
 
-Ensure your NestJS core runtime packages are installed:
+### Runtime Engines
 
-```bash
-npm install @nestjs/common @nestjs/core @nestjs/config
-```
+| Engine | Minimum Version |
+| :--- | :--- |
+| Node.js | `>= 20.17.0` |
+| npm | `>= 10.0.0` |
 
-If utilizing GraphQL uploads:
+### Peer Dependencies (Install in Host App)
 
-```bash
-npm install @nestjs/graphql graphql graphql-upload-minimal
-```
+| Package | Version | Required |
+| :--- | :--- | :--- |
+| `@nestjs/common` | `>= 11.0.0` | Yes |
+| `@nestjs/core` | `>= 11.0.0` | Yes |
+| `@nestjs/config` | `>= 4.0.0` | Yes |
+| `@nestjs/graphql` | `>= 13.0.0` | Optional (for GraphQL uploads) |
 
-If utilizing BullMQ asynchronous background merging:
+### Direct Dependencies (Bundled Automatically)
 
-```bash
-npm install @nestjs/bullmq bullmq
-```
+`@bts-soft/cache ^1.2.5` · `@nestjs/bullmq >=11.0.0` · `bullmq >=5.0.0` · `cloudinary ^2.11.0` · `class-transformer >=0.5.1` · `class-validator >=0.14.0` · `graphql-upload-minimal >=1.6.0` · `reflect-metadata >=0.2.0` · `rxjs >=7.8.0`
 
 ---
 
 ## Environment Configuration
 
-Configure your environment variables in `.env` or inject them through `@nestjs/config`:
-
 ```env
-# Storage Provider: "cloudinary" or "local" (Default: "cloudinary")
+# Storage Provider: "cloudinary" (default) or "local"
 UPLOAD_PROVIDER=cloudinary
 
-# Local Storage Directory (Used when UPLOAD_PROVIDER=local or for chunk buffering)
+# Local directory (used for local provider & temporary chunk storage)
 UPLOAD_LOCAL_PATH=uploads
 
-# Cloudinary Credentials (Required if UPLOAD_PROVIDER=cloudinary)
+# Cloudinary credentials (required when UPLOAD_PROVIDER=cloudinary)
 CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
 
-# Maximum File Sizes in Bytes (Optional, sensible defaults provided)
-UPLOAD_MAX_IMAGE_SIZE=5242880       # 5MB
-UPLOAD_MAX_VIDEO_SIZE=104857600     # 100MB
-UPLOAD_MAX_AUDIO_SIZE=52428800      # 50MB
-UPLOAD_MAX_FILE_SIZE=10485760       # 10MB
-UPLOAD_MAX_MODEL_3D_SIZE=104857600  # 100MB
+# Maximum File Sizes in Bytes (defaults live in DEFAULT_LIMITS)
+UPLOAD_MAX_IMAGE_SIZE=5242880       # 5 MB
+UPLOAD_MAX_VIDEO_SIZE=104857600     # 100 MB
+UPLOAD_MAX_AUDIO_SIZE=52428800      # 50 MB
+UPLOAD_MAX_FILE_SIZE=10485760       # 10 MB
+UPLOAD_MAX_MODEL_3D_SIZE=104857600  # 100 MB
 
-# Distributed Rate Limiting (Token Bucket)
+# Chunked Upload Rate Limiter (Token Bucket)
 UPLOAD_RATE_LIMIT_CAPACITY=10
 UPLOAD_RATE_LIMIT_REFILL_RATE=2
 ```
 
-### Configuration Validation Schema
+### Configuration Validation (`validateConfig` / `UploadConfigDto`)
 
-The configuration is automatically validated using `class-validator` via `UploadConfigDto`:
-
-| Variable | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `UPLOAD_PROVIDER` | `UploadProvider` | `'cloudinary'` | Target storage driver (`'cloudinary'` or `'local'`) |
-| `UPLOAD_LOCAL_PATH` | `string` | `'uploads'` | Root filesystem folder for local assets and temp chunks |
-| `CLOUDINARY_CLOUD_NAME` | `string` | `undefined` | Cloudinary Cloud Name identifier |
-| `CLOUDINARY_API_KEY` | `string` | `undefined` | Cloudinary API Key |
-| `CLOUDINARY_API_SECRET` | `string` | `undefined` | Cloudinary API Secret |
-| `UPLOAD_MAX_IMAGE_SIZE` | `number` | `5242880` (5MB) | Maximum payload allowed for images |
-| `UPLOAD_MAX_VIDEO_SIZE` | `number` | `104857600` (100MB) | Maximum payload allowed for video files |
-| `UPLOAD_MAX_AUDIO_SIZE` | `number` | `52428800` (50MB) | Maximum payload allowed for audio tracks |
-| `UPLOAD_MAX_FILE_SIZE` | `number` | `10485760` (10MB) | Maximum payload allowed for documents / raw binaries |
-| `UPLOAD_MAX_MODEL_3D_SIZE`| `number` | `104857600` (100MB) | Maximum payload allowed for 3D spatial models |
-| `UPLOAD_RATE_LIMIT_CAPACITY` | `number` | `10` | Maximum burst bucket size for chunk rate limiter |
-| `UPLOAD_RATE_LIMIT_REFILL_RATE`| `number` | `2` | Refill rate in tokens per second |
+- Validation runs automatically inside the **`UploadService` constructor** (reading `configService['internalConfig']` or `process.env`) with `enableImplicitConversion: true`.
+- When `UPLOAD_PROVIDER === 'cloudinary'`, `validateConfig()` requires `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`.
+- `UPLOAD_MAX_MODEL_3D_SIZE` is read by `FileValidatorService` (default `100 MB`), though it is not currently declared on `UploadConfigDto`.
 
 ---
 
 ## Module Registration
 
-Import `UploadModule` into your root `AppModule` or domain feature modules:
+`UploadModule` calls `BullModule.registerQueue({ name: 'upload-queue' })`, so your host application **must** configure `BullModule.forRoot(...)`.
 
 ```typescript
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { UploadModule } from '@bts-soft/upload';
-
-@Module({
-  imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-    }),
-    UploadModule,
-  ],
-})
-export class AppModule {}
-```
-
-If utilizing distributed features (Redis rate-limiting and job state persistence), import `BtsCacheModule` from `@bts-soft/cache`:
-
-```typescript
-import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { BtsCacheModule } from '@bts-soft/cache';
+import { BullModule } from '@nestjs/bullmq';
 import { UploadModule } from '@bts-soft/upload';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    BtsCacheModule.register({
-      host: 'localhost',
-      port: 6379,
+    BullModule.forRoot({
+      connection: {
+        host: process.env.REDIS_HOST || 'localhost',
+        port: Number(process.env.REDIS_PORT || 6379),
+      },
     }),
     UploadModule,
   ],
@@ -194,11 +161,32 @@ import { UploadModule } from '@bts-soft/upload';
 export class AppModule {}
 ```
 
+> **Note on Redis (`@bts-soft/cache`):** `RedisModule` is **not** `@Global()` and `UploadModule` does not import it. To share Redis with `UploadModule`'s `@Optional() RedisService` consumers (`RateLimiterService`, `UploadJobService`, `ChunkedUploadService`), re-export `RedisModule` from a `@Global()` module in your host app (configured via `RedisModule.forRoot({ host, port })` or `RedisModule.forRootAsync(...)`).
+
+**`UploadModule` Exports:** `UploadService`, `CdnService`, `UploadJobService`, `ChunkedUploadService`, `UploadQueueService`, `'IChunkStorage'` (`LocalChunkStorage`), `RateLimiterService`. *(Controllers: `UploadWebhookController`, `UploadNotificationController` — no chunked-upload REST controller is bundled; expose your own routes as shown below.)*
+
 ---
 
-## Standard File Uploads (REST API)
+## REST API Usage (`UploadService`)
 
-Inject `UploadService` into your controllers. All core methods accept streams or buffers along with metadata.
+### `*Core` Methods vs High-Level Methods
+
+- **`*Core` methods** accept `{ stream: Readable | (() => Readable), filename: string, size?: number }` (streams only — **not** raw `Buffer`s):
+  - `uploadImageCore(fileData, dirUpload = 'avatars'): Promise<UploadResult>`
+  - `uploadVideoCore(fileData, dirUpload = 'videos'): Promise<UploadResult>`
+  - `uploadAudioCore(fileData, dirUpload = 'audios'): Promise<UploadResult>`
+  - `uploadFileCore(fileData, dirUpload = 'files'): Promise<UploadResult>`
+  - `uploadModel3dCore(fileData, dirUpload = 'models'): Promise<UploadResult>`
+- **High-level methods** pass input through `InputProcessorService.processInput()` (accepts `Buffer`, base64 string, Multer file, `FileUpload`, `Promise`, or DTO):
+  - `upload(input, dirUpload?, type = UploadType.IMAGE): Promise<UploadResult>`
+  - `uploadImage(input, dirUpload = 'avatars'): Promise<UploadResult>`
+  - `uploadVideo(input, dirUpload = 'videos'): Promise<UploadResult>`
+  - `uploadAudio(input, dirUpload = 'audios'): Promise<UploadResult>`
+  - `uploadFile(input, dirUpload = 'files'): Promise<UploadResult>`
+  - `uploadModel3d(input, dirUpload = 'models'): Promise<UploadResult>`
+- **Delete methods** (all return **`Promise<void>`**):
+  - `deleteImage(url)`, `deleteVideo(url)`, `deleteAudio(url)`, `deleteFile(url)`, `deleteModel3d(url)`
+- **Observers:** `addObserver(observer: IUploadObserver): void`
 
 ```typescript
 import {
@@ -220,12 +208,8 @@ export class MediaController {
   @Post('image')
   @UseInterceptors(FileInterceptor('file'))
   async uploadImage(@UploadedFile() file: Express.Multer.File): Promise<UploadResult> {
-    const stream = new Readable();
-    stream.push(file.buffer);
-    stream.push(null);
-
     return this.uploadService.uploadImageCore({
-      stream,
+      stream: Readable.from(file.buffer),
       filename: file.originalname,
       size: file.size,
     });
@@ -234,12 +218,8 @@ export class MediaController {
   @Post('video')
   @UseInterceptors(FileInterceptor('file'))
   async uploadVideo(@UploadedFile() file: Express.Multer.File): Promise<UploadResult> {
-    const stream = new Readable();
-    stream.push(file.buffer);
-    stream.push(null);
-
     return this.uploadService.uploadVideoCore({
-      stream,
+      stream: Readable.from(file.buffer),
       filename: file.originalname,
       size: file.size,
     });
@@ -248,20 +228,16 @@ export class MediaController {
   @Post('document')
   @UseInterceptors(FileInterceptor('file'))
   async uploadDocument(@UploadedFile() file: Express.Multer.File): Promise<UploadResult> {
-    const stream = new Readable();
-    stream.push(file.buffer);
-    stream.push(null);
-
-    return this.uploadService.uploadRawCore({
-      stream,
+    return this.uploadService.uploadFileCore({
+      stream: Readable.from(file.buffer),
       filename: file.originalname,
       size: file.size,
     });
   }
 
   @Delete()
-  async deleteMedia(@Body('url') url: string): Promise<{ result: string }> {
-    return this.uploadService.deleteImage(url);
+  async deleteMedia(@Body('url') url: string): Promise<void> {
+    await this.uploadService.deleteImage(url);
   }
 }
 ```
@@ -270,9 +246,9 @@ export class MediaController {
 
 ## GraphQL Upload Integration
 
-### 1. Bootstrap Middleware
+### 1. Bootstrap Middleware (`setupGraphqlUpload`)
 
-Add `setupGraphqlUpload` in your `main.ts` before initializing the NestJS app:
+Call `setupGraphqlUpload(app, maxFileSize = 1_000_000, maxFiles = 2)` **after** `NestFactory.create(AppModule)` and **before** `app.listen()`:
 
 ```typescript
 import { NestFactory } from '@nestjs/core';
@@ -281,10 +257,7 @@ import { setupGraphqlUpload } from '@bts-soft/upload';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-
-  // Apply multipart upload middleware (Max: 10MB per file, up to 5 files per request)
-  setupGraphqlUpload(app, 10_000_000, 5);
-
+  setupGraphqlUpload(app, 10_000_000, 5); // 10 MB per file, up to 5 files
   await app.listen(3000);
 }
 bootstrap();
@@ -306,23 +279,19 @@ export class MediaResolver {
   constructor(private readonly uploadService: UploadService) {}
 
   @Mutation(() => UploadResult)
-  async uploadImage(
-    @Args('input') input: CreateImageDto
-  ): Promise<UploadResult> {
+  async uploadImage(@Args('input') input: CreateImageDto): Promise<UploadResult> {
     return this.uploadService.uploadImage(input);
   }
 
   @Mutation(() => UploadResult)
-  async uploadVideo(
-    @Args('input') input: CreateVideoDto
-  ): Promise<UploadResult> {
+  async uploadVideo(@Args('input') input: CreateVideoDto): Promise<UploadResult> {
     return this.uploadService.uploadVideo(input);
   }
 
   @Mutation(() => Boolean)
   async deleteAsset(@Args('url') url: string): Promise<boolean> {
-    const result = await this.uploadService.deleteImage(url);
-    return result.result === 'ok';
+    await this.uploadService.deleteImage(url);
+    return true;
   }
 }
 ```
@@ -331,130 +300,79 @@ export class MediaResolver {
 
 ## Resumable Chunked Uploads
 
-Chunked uploads allow large files to be transferred reliably in sequential or parallel parts, preventing gateway timeouts (such as Cloudflare 100-second limits or AWS ALB 30-second thresholds).
+`ChunkedUploadService` signatures:
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Client
-    participant Controller as Chunked Controller
-    participant Service as ChunkedUploadService
-    participant Storage as LocalChunkStorage
-    participant Queue as BullMQ Queue
-    participant Worker as UploadProcessor
-
-    Client->>Controller: POST /chunk/initiate (filename, size, type, fileHash)
-    Controller->>Service: initiateUpload()
-    Service-->>Client: { jobId, status: "pending" }
-
-    loop For each chunk (0 to N-1)
-        Client->>Controller: POST /chunk/upload (jobId, chunkIndex, totalChunks, file)
-        Controller->>Service: uploadChunk()
-        Service->>Storage: saveChunk(jobId, index, buffer)
-        Service-->>Client: { jobId, chunkIndex, status: "uploading" }
-    end
-
-    Note over Service,Queue: Last chunk triggers assembly
-    Service->>Queue: enqueue(assemble-and-upload)
-    Queue->>Worker: process(job)
-    Worker->>Storage: Read stream & merge parts
-    Worker->>Worker: Upload to Provider (Cloudinary / Local)
-    Worker->>Service: completeJob(jobId, result)
-```
-
-### Step 1: Initiate Chunked Upload
-
-Clients register intent before sending payload binaries:
+- **`initiateUpload(filename, size, type, fileHash?, userId?): Promise<{ jobId: string; status: string; url?: string }>`**
+  - Returns `{ jobId, status: 'pending' }` normally, or `{ jobId, status: 'done', url }` on dedup cache hit (key: `upload_dedup:${userId ? 'user:' + userId : 'global'}:${fileHash}`, 7-day TTL in Redis or in-memory map fallback).
+- **`uploadChunk(jobId, chunkIndex, totalChunks, chunkBuffer, fileHash?, userId?, options?: { async?: boolean; ip?: string }): Promise<{ progress: number; completed: boolean; url?: string }>`**
+  - Rate-limit key precedence: `user:${userId}` -> `ip:${options.ip}` -> `job:${jobId}`. Throws `429` if exhausted, `404` if job not found, `400` on merge/upload error.
+  - Intermediate chunk: `{ progress, completed: false }`.
+  - Final chunk (merges chunks inside `uploadChunk()`):
+    - `options.async` falsy (**default**): uploads synchronously and returns `{ progress: 100, completed: true, url }`.
+    - `options.async: true`: enqueues `'assemble-and-upload'` on BullMQ `'upload-queue'` (`attempts: 3`, exponential backoff `5000ms`) and returns `{ progress: 90, completed: false }`.
+- **`getUploadedChunks(jobId): Promise<number[]>`** — Returns sorted uploaded chunk indices so clients can resume after drops.
 
 ```typescript
 @Post('chunk/initiate')
-async initiateUpload(
-  @Body() body: { filename: string; size: number; type: UploadType; fileHash?: string; userId?: string }
+initiate(
+  @Body() body: { filename: string; size: number; type: UploadType; fileHash?: string; userId?: string },
 ) {
   return this.chunkedUploadService.initiateUpload(
     body.filename,
     body.size,
     body.type,
     body.fileHash,
-    body.userId
+    body.userId,
   );
 }
-```
 
-*Response (`UploadJob`):*
-```json
-{
-  "jobId": "job_1732809123456_a9b8c7",
-  "filename": "video.mp4",
-  "size": 52428800,
-  "type": "video",
-  "status": "pending",
-  "progress": 0,
-  "createdAt": "2026-11-28T18:00:00.000Z",
-  "updatedAt": "2026-11-28T18:00:00.000Z"
-}
-```
-
-### Step 2: Ingest Chunks
-
-Upload chunks as `multipart/form-data`:
-
-```typescript
 @Post('chunk/upload')
 @UseInterceptors(FileInterceptor('file'))
-async uploadChunk(
-  @Body() body: { jobId: string; chunkIndex: string; totalChunks: string },
-  @UploadedFile() file: Express.Multer.File
+uploadChunk(
+  @Body() body: { jobId: string; chunkIndex: string; totalChunks: string; fileHash?: string; userId?: string; async?: string },
+  @UploadedFile() file: Express.Multer.File,
 ) {
   return this.chunkedUploadService.uploadChunk(
     body.jobId,
     parseInt(body.chunkIndex, 10),
     parseInt(body.totalChunks, 10),
-    file.buffer
+    file.buffer,
+    body.fileHash,
+    body.userId,
+    { async: body.async === 'true' },
   );
 }
-```
 
-### Step 3: Query Uploaded Chunks (Resume Capability)
-
-Clients query existing uploaded parts after network interruptions:
-
-```typescript
 @Get('chunk/uploaded/:jobId')
-async getUploadedChunks(@Param('jobId') jobId: string): Promise<number[]> {
+getUploadedChunks(@Param('jobId') jobId: string): Promise<number[]> {
   return this.chunkedUploadService.getUploadedChunks(jobId);
 }
 ```
 
-*Response:*
-```json
-[0, 1, 2, 3, 5]
-```
-*(The client notes that chunk index 4 failed or dropped, and retries only chunk index 4).*
+> **Note:** `UploadProcessor` sets `resultPayload.type` from `options.resource_type` (`'image' | 'video' | 'file'`), so async `'audio'` maps to `'video'` and `'model3d'` maps to `'file'`.
 
 ---
 
 ## Real-Time Progress Streaming (SSE)
 
-The package includes `UploadNotificationController` providing a Server-Sent Events endpoint at `GET /upload/jobs/:jobId/stream`.
+`UploadNotificationController` exposes **`GET /upload/jobs/:jobId/stream`** backed by an in-memory RxJS `Subject` (single-instance, no replay):
 
-### Client Consumption (Browser JavaScript)
+- `progress` event: `{ type: 'progress', progress: number }`
+- `failed` event: `{ type: 'failed', error: string }`
+- `created` / `completed` events: `{ ...event.data, type: event.type, ...(typeof event.data.type === 'string' ? { uploadType: event.data.type } : {}) }` — `type` is always preserved as `'created'` / `'completed'`, and any original media type is exposed as `uploadType`.
 
 ```javascript
-const jobId = 'job_1732809123456_a9b8c7';
 const eventSource = new EventSource(`/upload/jobs/${jobId}/stream`);
 
 eventSource.onmessage = (event) => {
   const payload = JSON.parse(event.data);
-  console.log('Update received:', payload);
-
   if (payload.type === 'progress') {
-    console.log(`Upload Progress: ${payload.progress}%`);
-  } else if (payload.type === 'completed') {
-    console.log('Upload Completed. Asset URL:', payload.url);
-    eventSource.close();
+    console.log(`Progress: ${payload.progress}%`);
   } else if (payload.type === 'failed') {
-    console.error('Upload Failed:', payload.error);
+    console.error('Failed:', payload.error);
+    eventSource.close();
+  } else if (payload.type === 'completed') {
+    console.log('Completed! URL:', payload.url, 'UploadType:', payload.uploadType);
     eventSource.close();
   }
 };
@@ -462,154 +380,107 @@ eventSource.onmessage = (event) => {
 
 ---
 
-## Webhook Notifications (Cloudinary)
+## Cloudinary Webhooks
 
-`UploadWebhookController` is pre-wired to ingest asynchronous processing notifications from Cloudinary at `POST /upload/webhooks/cloudinary`.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant Cloudinary as Cloudinary Cloud
-    participant Webhook as UploadWebhookController
-    participant JobService as UploadJobService
-    participant SSE as UploadNotificationController
-    actor Client
-
-    Cloudinary->>Webhook: POST /upload/webhooks/cloudinary
-    Webhook->>JobService: completeJob(jobId, payload)
-    JobService->>SSE: onJobCompleted(jobId, result)
-    SSE-->>Client: SSE Event: { type: "completed", url: "..." }
-```
-
-When uploading large assets using Cloudinary's eager or asynchronous transformations, Cloudinary sends a webhook containing the asset's metadata (`public_id`, `secure_url`, `bytes`, `format`, `duration`). The controller identifies the associated `jobId` from context attributes and notifies registered observers.
+`UploadWebhookController` exposes **`POST /upload/webhooks/cloudinary`** (returns HTTP `200`).
+- Extracts `jobId` from `body.context?.custom?.jobId`, falling back to matching `/(job_[a-z0-9_]+)/i` in `public_id`.
+- Processes `notification_type === 'eager'` or `'upload'`.
+- Always responds HTTP `200` with `{ received: true }` (or `{ received: true, error }`).
+- **Signature Verification:** When `CLOUDINARY_API_SECRET` is configured (and always required in `NODE_ENV=production`), validates `X-Cld-Signature` and `X-Cld-Timestamp` (SHA-1 over `rawBody + timestamp + apiSecret`, checked with `crypto.timingSafeEqual` within a 2-hour window) and throws `401 Unauthorized` on missing, expired, or invalid signatures. (Enable NestJS `rawBody: true` in `NestFactory.create` for exact raw-body verification.)
 
 ---
 
-## CDN Service & On-The-Fly Optimizations
+## CDN Service
 
-The `CdnService` rewrites asset URLs on the fly to generate optimized derivatives without modifying original files:
+`CdnService` transforms Cloudinary URLs (returns URLs unchanged if they do not contain `'cloudinary.com'`):
+
+- **`transformImageUrl(url, { width?, height?, quality = 'auto', format = 'auto', crop = 'limit' }?): string`**
+- **`transformVideoUrl(url, { quality = 'auto', format = 'auto', streamingProfile? }?): string`** *(always applies `vc_auto`; does not take `width`/`height`)*
+- **`generateHlsUrl(url, { streamingProfile = 'hd' }?): string`** *(forces `format: 'm3u8'`)*
+- **`getResponsiveImageSet(url, { aspectRatio?, crop = 'fill' }?): Record<string, string>`** *(keys `'360w'`, `'720w'`, `'1080w'`, `'1920w'`)*
 
 ```typescript
-import { Injectable } from '@nestjs/common';
-import { CdnService } from '@bts-soft/upload';
-
-@Injectable()
-export class ThumbnailService {
-  constructor(private readonly cdnService: CdnService) {}
-
-  generateWebpThumbnail(originalUrl: string): string {
-    return this.cdnService.transformImageUrl(originalUrl, {
-      width: 400,
-      height: 400,
-      crop: 'fill',
-      quality: 'auto',
-      format: 'webp',
-    });
-  }
-
-  generateMobileVideo(originalVideoUrl: string): string {
-    return this.cdnService.transformVideoUrl(originalVideoUrl, {
-      width: 720,
-      quality: 'auto:eco',
-    });
-  }
-}
+const thumb = this.cdnService.transformImageUrl(url, {
+  width: 400,
+  height: 400,
+  crop: 'fill',
+  quality: 'auto',
+  format: 'webp',
+});
+const hls = this.cdnService.generateHlsUrl(videoUrl, { streamingProfile: 'hd' });
+const srcset = this.cdnService.getResponsiveImageSet(url);
 ```
 
 ---
 
-## Distributed Rate Limiter
+## Rate Limiting, Jobs, Observers, Commands, Strategies and DTOs
 
-The `RateLimiterService` prevents server overload during parallel multipart chunking using the **Token Bucket** algorithm.
-
-* **Capacity**: Maximum burst allowance (configurable via `UPLOAD_RATE_LIMIT_CAPACITY`, default `10`).
-* **Refill Rate**: Tokens replenished per second (configurable via `UPLOAD_RATE_LIMIT_REFILL_RATE`, default `2`).
-* **Storage**: Automatically synchronizes token state across cluster nodes using Redis (`@bts-soft/cache`). If Redis is unavailable, it falls back seamlessly to an in-memory `Map`.
-
-When tokens are exhausted, the service throws an `HttpException` with HTTP status `429 Too Many Requests`.
-
----
-
-## Custom Lifecycle Observers
-
-Implement `IUploadObserver` to hook into lifecycle events (audit logging, database synchronization, metric increments):
-
-```typescript
-import { Injectable } from '@nestjs/common';
-import { IUploadObserver, UploadService } from '@bts-soft/upload';
-
-@Injectable()
-export class AuditUploadObserver implements IUploadObserver {
-  constructor(private readonly uploadService: UploadService) {
-    this.uploadService.addObserver(this);
-  }
-
-  onUploadSuccess(result: Record<string, unknown>): void {
-    console.log(`[Audit] Asset successfully stored: ${result.secure_url}`);
-  }
-
-  onUploadError(error: Error): void {
-    console.error(`[Audit] Storage transaction failed: ${error.message}`);
-  }
-
-  onDeleteSuccess(result: Record<string, unknown>): void {
-    console.log(`[Audit] Asset deleted: ${result.result || result.public_id}`);
-  }
-
-  onDeleteError(error: Error): void {
-    console.error(`[Audit] Asset deletion error: ${error.message}`);
-  }
-}
-```
+- **`RateLimiterService`:** Token-bucket limiter configured via `UPLOAD_RATE_LIMIT_CAPACITY` (default `10`) and `UPLOAD_RATE_LIMIT_REFILL_RATE` (default `2`/sec). Stores state in Redis hash `upload_rate_limit:${key}` (1h TTL) or in-memory fallback `Map`. **`consume(key): Promise<boolean>` returns `false` when exhausted** — `ChunkedUploadService.uploadChunk()` is what throws HTTP `429`.
+- **`UploadJobService`:** `addObserver`, `createJob(filename, size, type, customJobId?)`, `getJob(jobId)`, `updateJobProgress(jobId, progress)`, `completeJob(jobId, result)`, `failJob(jobId, error)`. Uses `RedisService` (`upload_job:${jobId}`, 1h TTL) or in-memory store (1h TTL).
+- **`IUploadObserver`:** Required: `onUploadSuccess(result)`, `onUploadError(error)`, `onDeleteSuccess(result)`, `onDeleteError(error)`. Optional job hooks: `onJobCreated?(job)`, `onJobProgress?(jobId, progress)`, `onJobCompleted?(jobId, result)`, `onJobFailed?(jobId, error)`. (`LoggingObserver` implements the 4 required hooks.)
+- **Commands:** `IUploadCommand`, `UploadCommand` (+ `UploadImageCommand`, `UploadVideoCommand`, `UploadAudioCommand`, `UploadFileCommand`, `UploadModel3dCommand`), `DeleteCommand` (+ `DeleteImageCommand`, `DeleteVideoCommand`, `DeleteAudioCommand`, `DeleteFileCommand`, `DeleteModel3dCommand`).
+- **Strategies & Factory:** `IUploadStrategy`, `IDeleteStrategy`, `RawUploadResult`, `CloudinaryUploadStrategy`, `CloudinaryDeleteStrategy`, `LocalUploadStrategy`, `LocalDeleteStrategy`, `UploadServiceFactory.create(configService)`, `CloudinaryInstance.getInstance(configService)`.
+- **DTOs:** `CreateImageDto`, `CreateVideoDto`, `CreateAudioDto`, `CreateFileDto`, `CreateModel3dDto`, `UploadResult`, `UploadJob` (`UploadJobStatus = 'pending' | 'uploading' | 'processing' | 'done' | 'failed'`).
+- **Internal Helpers (not exported from `src/index.ts`):** `extractPublicId` (`utils/cloudinary.utils.ts`), `computeBufferHash` / `computeStreamHash` (`utils/hash.utils.ts`), and `IUploadResult.interface.ts`.
 
 ---
 
-## Supported File Formats
+## Supported File Formats and Limits
 
-`FileValidatorService` validates extensions and sizes according to `UploadType`:
+`FileValidatorService.validateFile(filename, type, size?)` validates file **extensions** and sizes (`size === 0` skips the size check; `DEFAULT_IMAGE_MAX_DIMENSIONS = { WIDTH: 1920, HEIGHT: 1080 }`):
 
-| Category (`UploadType`) | Allowed Extensions | Default Max Size |
+| `UploadType` | Allowed Extensions | Default Max Size |
 | :--- | :--- | :--- |
-| `UploadType.IMAGE` | `jpg`, `jpeg`, `png`, `webp`, `gif` | 5 MB |
-| `UploadType.VIDEO` | `mp4`, `webm`, `avi`, `mov` | 100 MB |
-| `UploadType.AUDIO` | `mp3`, `wav`, `ogg`, `m4a` | 50 MB |
-| `UploadType.FILE` | `pdf`, `doc`, `docx`, `xls`, `xlsx`, `ppt`, `pptx`, `txt`, `zip` | 10 MB |
-| `UploadType.MODEL3D` | `glb`, `gltf`, `fbx`, `obj`, `stl`, `dae` | 100 MB |
+| `UploadType.IMAGE` (`'image'`) | `jpg`, `jpeg`, `png`, `webp`, `gif` | 5 MB |
+| `UploadType.VIDEO` (`'video'`) | `mp4`, `webm`, `avi`, `mov` | 100 MB |
+| `UploadType.AUDIO` (`'audio'`) | `mp3`, `wav`, `ogg`, `m4a` | 50 MB |
+| `UploadType.FILE` (`'file'`) | `pdf`, `doc`, `docx`, `xls`, `xlsx`, `ppt`, `pptx`, `txt`, `zip` | 10 MB |
+| `UploadType.MODEL3D` (`'model3d'`) | `glb`, `gltf`, `fbx`, `obj`, `stl`, `dae` | 100 MB |
 
 ---
 
-## Testing
-
-The package includes comprehensive unit and end-to-end (E2E) suites executed via Vitest.
-
-### Run Unit Tests
+## Testing and Building
 
 ```bash
+# Build TypeScript output to dist/
+npm run build
+
+# Unit tests & coverage (Vitest)
 npm run test
-```
-
-### Run Coverage Analysis
-
-```bash
+npm run test:watch
 npm run test:cov
-```
 
-### Run End-to-End (E2E) Tests
-
-```bash
+# End-to-End tests
 npm run test:e2e
 ```
 
 ---
 
-## Repository & Links
+## Repository and Links
 
-* **npm Package**: [@bts-soft/upload](https://www.npmjs.com/package/@bts-soft/upload)
-* **GitHub Repository**: [Omar-Sa6ry/bts-soft](https://github.com/Omar-Sa6ry/bts-soft)
-* **Issues Tracker**: [bts-soft Issues](https://github.com/Omar-Sa6ry/bts-soft/issues)
+- **npm Package:** [@bts-soft/upload](https://www.npmjs.com/package/@bts-soft/upload)
+- **GitHub Source:** [packages/upload](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/upload)
+- **Monorepo Root:** [Omar-Sa6ry/bts-soft](https://github.com/Omar-Sa6ry/bts-soft)
+- **Issues Tracker:** [bts-soft Issues](https://github.com/Omar-Sa6ry/bts-soft/issues)
 
 ---
 
 ## License
 
-This project is licensed under the [MIT License](https://opensource.org/licenses/MIT).
+MIT ([LICENSE](https://opensource.org/licenses/MIT))
+
+---
+
+## Author and Contact
+
+Built and maintained by **Omar Sabry** — Backend Software Engineer.
+
+| Platform | Contact / Link |
+| :--- | :--- |
+| **NPM** | [https://www.npmjs.com/~omarsabry](https://www.npmjs.com/~omarsabry) |
+| **GitHub** | [https://github.com/Omar-Sa6ry](https://github.com/Omar-Sa6ry) |
+| **Portfolio** | [https://omarsabry.vercel.app/](https://omarsabry.vercel.app/) |
+| **LinkedIn** | [https://www.linkedin.com/in/engomarsabry](https://www.linkedin.com/in/engomarsabry) |
+| **Email** | [omarsabry.dev@gmail.com](mailto:omarsabry.dev@gmail.com) |
+| **Phone** | `+201091854368` |
+| **WhatsApp** | [https://wa.me/201091854368](https://wa.me/201091854368) |

@@ -45,4 +45,22 @@ describe('UploadNotificationController', () => {
       progress: 45,
     });
   });
+
+  it('should not allow event data.type to overwrite SSE event type', async () => {
+    const completedPromise = firstValueFrom(
+      controller.streamJobProgress('job_stream_456').pipe(take(1)),
+    );
+
+    controller.onJobCompleted('job_stream_456', {
+      url: 'https://cdn.example.com/v.mp4',
+      type: 'video',
+    });
+
+    const completedEvent = await completedPromise;
+    expect(completedEvent.data).toEqual({
+      url: 'https://cdn.example.com/v.mp4',
+      type: 'completed',
+      uploadType: 'video',
+    });
+  });
 });
