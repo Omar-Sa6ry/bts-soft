@@ -346,11 +346,11 @@ async function bootstrap() {
 ### `SqlInjectionInterceptor`
 
 Takes `Reflector` in its constructor (`new SqlInjectionInterceptor(reflector)`). Recursively scans HTTP `{ ...body, ...query, ...params }` or GraphQL `getArgs()` (max recursion depth `10`, skips strings shorter than `4` characters) for 5 attack classes:
-1. Logic bypasses (e.g. `' OR 1=1`)
-2. `UNION [ALL] SELECT`
-3. Stacked SQL queries (`DROP`, `DELETE`, `UPDATE`, `INSERT`, `TRUNCATE`, `ALTER`, `CREATE`, `GRANT`, `REVOKE`)
-4. Time-delay attacks (`WAITFOR DELAY`, `DBMS_LOCK.SLEEP`, `pg_sleep`, `sleep(N)`)
-5. System command execution (`EXEC[UTE] xp_cmdshell` / `sp_executesql`)
+1. Boolean logic bypass patterns (tautology comparisons after quotes)
+2. Union-based data extraction clauses
+3. Stacked DDL / DML statements (destructive or schema-altering SQL commands after semicolons)
+4. Time-based blind delay functions (database sleep / wait routines)
+5. Extended stored-procedure execution commands
 
 Throws `BadRequestException('Invalid inputs: Suspicious patterns detected.')`. Bypass per-route or per-class with `@SkipSqlCheck()`.
 
