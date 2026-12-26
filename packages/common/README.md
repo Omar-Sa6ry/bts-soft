@@ -1,20 +1,20 @@
 # @bts-soft/common
 
-[![npm version](https://img.shields.io/npm/v/@bts-soft/common.svg)](https://www.npmjs.com/package/@bts-soft/common)
-[![npm downloads](https://img.shields.io/npm/dm/@bts-soft/common.svg)](https://www.npmjs.com/package/@bts-soft/common)
-[![License: MIT](https://img.shields.io/npm/l/@bts-soft/common.svg)](https://opensource.org/licenses/MIT)
-[![NestJS](https://img.shields.io/badge/NestJS-%3E%3D10.0.0-E0234E.svg)](https://nestjs.com/)
-[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20.17.0-339933.svg)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6.svg)](https://www.typescriptlang.org/)
+[![npm version](https://img.shields.io/npm/v/@bts-soft/common?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/common)
+[![npm downloads](https://img.shields.io/npm/dm/@bts-soft/common?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/common)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20.17.0-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![NestJS](https://img.shields.io/badge/NestJS-%3E%3D10.0.0-E0234E?style=flat-square&logo=nestjs&logoColor=white)](https://nestjs.com)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](https://opensource.org/licenses/MIT)
 
-Production-grade foundational standard library for NestJS enterprise services within the BTS Soft ecosystem. This package provides a unified, modular, and tree-shakeable set of utilities, including multi-ORM base entities, standardized REST and GraphQL response envelopes, exception filters, WAF-style SQL injection inspection, distributed rate limiting, idempotency and distributed locking, structured JSON logging with AsyncLocalStorage correlation IDs, internationalization, and configurable ID generation.
+Production-grade foundational standard library for NestJS enterprise services in the BTS Soft ecosystem. Provides ORM-agnostic and isolated ORM base entities, standardized REST and GraphQL envelopes, exception filters, SQL injection screening, distributed locking and idempotency, structured JSON logging with `AsyncLocalStorage` correlation IDs, i18n, throttling, and 4-strategy ID generation.
 
 ---
 
 ## Table of Contents
 
 - [Architectural Overview](#architectural-overview)
-- [Installation](#installation)
+- [Installation and Dependencies](#installation-and-dependencies)
 - [Sub-Path Exports](#sub-path-exports)
 - [Core and Agnostic Bases](#core-and-agnostic-bases)
 - [ORM Adapters](#orm-adapters)
@@ -23,186 +23,159 @@ Production-grade foundational standard library for NestJS enterprise services wi
   - [Mongoose](#mongoose)
   - [Prisma](#prisma)
 - [GraphQL Support](#graphql-support)
-  - [GraphQL Module](#graphql-module)
-  - [GraphQL Base Entity and Response](#graphql-base-entity-and-response)
-  - [GraphQL Exception Filter](#graphql-exception-filter)
 - [Interceptors and Response Formatting](#interceptors-and-response-formatting)
-  - [setupInterceptors](#setupinterceptors)
-  - [GeneralResponseInterceptor and ResponseFormatter](#generalresponseinterceptor-and-responseformatter)
-  - [SqlInjectionInterceptor](#sqlinjectioninterceptor)
-  - [RequestLoggingInterceptor](#requestlogginginterceptor)
 - [Exception Filters](#exception-filters)
-  - [RestExceptionFilter](#restexceptionfilter)
 - [Decorators](#decorators)
-  - [CurrentUser](#currentuser)
-  - [Public](#public)
-  - [SkipSqlCheck](#skipsqlcheck)
 - [DTOs](#dtos)
-  - [PaginationDto](#paginationdto)
-  - [CurrentUserDto](#currentuserdto)
 - [Logging and Request Context](#logging-and-request-context)
-  - [CommonLoggerService](#commonloggerservice)
-  - [RequestContext](#requestcontext)
 - [Resilience Module](#resilience-module)
-  - [DistributedLockService](#distributedlockservice)
-  - [IdempotencyInterceptor and Idempotent Decorator](#idempotencyinterceptor-and-idempotent-decorator)
 - [Infrastructure Modules](#infrastructure-modules)
-  - [CommonConfigModule](#commonconfigmodule)
-  - [ThrottlingModule](#throttlingmodule)
-  - [TranslationModule](#translationmodule)
 - [Utilities](#utilities)
-  - [IdGenerator](#idgenerator)
-  - [displayConsoles](#displayconsoles)
-- [Testing](#testing)
+- [Testing and Building](#testing-and-building)
+- [Repository and Links](#repository-and-links)
 - [License](#license)
+- [Author and Contact](#author-and-contact)
 
 ---
 
 ## Architectural Overview
 
-`@bts-soft/common` is designed around a layered request lifecycle that separates transport concerns (REST and GraphQL), cross-cutting security and resilience, and persistence adapters.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Omar-Sa6ry/bts-soft/main/packages/common/assets/common-architecture.png" alt="@bts-soft/common Architecture" width="100%" />
+</p>
 
-```mermaid
-graph TD
-    Client[Client Request] --> RL[RequestLoggingInterceptor]
-    RL --> TG[CommonThrottlerGuard]
-    TG --> SQ[SqlInjectionInterceptor]
-    SQ --> Idem[IdempotencyInterceptor]
-    Idem --> Auth[Guards and Authentication]
-    Auth --> Handler[Controller or GraphQL Resolver]
-    Handler --> RF[GeneralResponseInterceptor / ResponseFormatter]
-    RF --> ClientResponse[Formatted JSON or GraphQL Payload]
+In NestJS, **guards execute before interceptors**. Requests traverse `@bts-soft/common` in the following pipeline:
 
-    Handler -. Exception .-> EF[RestExceptionFilter / HttpExceptionFilter]
-    EF --> ClientError[Normalized Standard Error Envelope]
-```
-
-### Request Lifecycle Sequence
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant C as Client
-    participant RL as RequestLoggingInterceptor
-    participant G as CommonThrottlerGuard
-    participant I as SqlInjectionInterceptor
-    participant Id as IdempotencyInterceptor
-    participant H as Handler
-    participant F as ResponseFormatter / ExceptionFilter
-
-    C->>RL: Incoming HTTP / GraphQL Request
-    RL->>G: Attach Correlation ID via RequestContext
-    alt Rate limit exceeded
-        G-->>C: 429 Too Many Requests
-    else Rate limit within threshold
-        G->>I: Pass Request Context
-    end
-
-    alt Malicious SQL pattern detected
-        I-->>C: 400 Bad Request
-    else Payload valid
-        I->>Id: Evaluate Idempotency Key Header
-    end
-
-    alt Idempotent response cached
-        Id-->>C: Return Cached Response Immediately
-    else New request
-        Id->>H: Execute Target Handler
-    end
-
-    alt Operation Succeeded
-        H->>F: Return Controller Response
-        F-->>C: 200 OK (Unified API Envelope)
-    else Operation Threw Exception
-        H->>F: Catch Exception
-        F-->>C: Standard Error Envelope
-    end
+```text
+Incoming Request (HTTP REST / GraphQL)
+  |
+  v
+[1] CommonThrottlerGuard (Guard — HTTP & GraphQL)
+  |   +-- Exceeded? --> 429 Too Many Requests
+  v
+[2] RequestLoggingInterceptor (optional — register explicitly)
+  |   +-- Reads x-correlation-id / x-request-id (or generates UUID v4)
+  |   +-- Sets x-correlation-id response header & opens RequestContext
+  v
+[3] ClassSerializerInterceptor (registered by setupInterceptors)
+  v
+[4] SqlInjectionInterceptor (registered by setupInterceptors)
+  |   +-- Scans REST body/query/params or GraphQL args (unless @SkipSqlCheck())
+  |   +-- Match? --> 400 Bad Request
+  v
+[5] IdempotencyInterceptor (route-level with @Idempotent)
+  |   +-- Cached response? --> Returns immediately
+  v
+[6] Controller / GraphQL Resolver
+  |
+  +-- Success --> GeneralResponseInterceptor / ResponseFormatter
+  |                 --> Uniform JSON Envelope (REST; GraphQL untouched)
+  +-- Error   --> RestExceptionFilter (REST) / HttpExceptionFilter (GraphQL)
+                    --> Normalized Error Envelope
 ```
 
 ---
 
-## Installation
-
-Install the core package along with its required runtime dependencies:
+## Installation and Dependencies
 
 ```bash
+# npm
 npm install @bts-soft/common
-```
 
-Or with pnpm:
-
-```bash
+# pnpm
 pnpm add @bts-soft/common
+
+# yarn
+yarn add @bts-soft/common
 ```
+
+### Runtime Engines
+
+| Engine | Minimum Version |
+| :--- | :--- |
+| Node.js | `>= 20.17.0` |
+| npm | `>= 10.0.0` |
 
 ### Peer Dependencies
 
-All NestJS and ORM peer dependencies are marked as **optional** in `package.json`, meaning you only need to install the ones your service actually uses:
+Every peer dependency in `package.json` is declared **optional** (`peerDependenciesMeta`), so install only what your service uses:
 
 | Package | Minimum Version | Purpose |
 | :--- | :--- | :--- |
-| `@nestjs/common` | `>=10.0.0` | Core NestJS decorators and lifecycle |
-| `@nestjs/core` | `>=10.0.0` | NestJS DI container and application bootstrap |
-| `@nestjs/config` | `>=3.0.0` | Environment configuration (`CommonConfigModule`) |
-| `@nestjs/graphql` | `>=12.0.0` | GraphQL integration (`GraphqlModule`, base types) |
-| `@nestjs/apollo` | `>=12.0.0` | Apollo driver for GraphQL |
-| `@nestjs/throttler` | `>=5.0.0` | Rate limiting (`ThrottlingModule`) |
-| `@nestjs/mongoose` | `>=10.0.0` | Mongoose schema base (`@bts-soft/common/mongoose`) |
-| `nestjs-i18n` | `>=10.0.0` | Internationalization (`TranslationModule`) |
-| `typeorm` | `>=0.3.0` | TypeORM base entity (`@bts-soft/common/typeorm`) |
-| `sequelize-typescript` | `>=2.0.0` | Sequelize base model (`@bts-soft/common/sequelize`) |
-| `@bts-soft/cache` | `>=1.1.8` | Redis-backed distributed locking and idempotency |
+| `@nestjs/common` | `>= 10.0.0` | Core NestJS decorators and lifecycle |
+| `@nestjs/core` | `>= 10.0.0` | NestJS DI container and bootstrap |
+| `@nestjs/config` | `>= 3.0.0` | Environment loading (`ConfigModule`) |
+| `@nestjs/graphql` | `>= 12.0.0` | GraphQL integration (`GraphqlModule`, base types) |
+| `@nestjs/apollo` | `>= 12.0.0` | Apollo driver for GraphQL |
+| `@nestjs/throttler` | `>= 5.0.0` | Rate limiting (`ThrottlingModule`) |
+| `@nestjs/mongoose` | `>= 10.0.0` | Mongoose schema base (`@bts-soft/common/mongoose`) |
+| `nestjs-i18n` | `>= 10.0.0` | Internationalization (`TranslationModule`) |
+| `typeorm` | `>= 0.3.0` | TypeORM base entity (`@bts-soft/common/typeorm`) |
+| `sequelize-typescript` | `>= 2.0.0` | Sequelize base model (`@bts-soft/common/sequelize`) |
+| `@bts-soft/cache` | `>= 1.2.5` | Redis-backed distributed locking and idempotency |
+
+### Direct Dependencies (Bundled Automatically)
+
+`class-transformer >=0.5.1` · `class-validator >=0.14.0` · `graphql >=16.0.0` · `graphql-upload-minimal >=1.6.0` · `reflect-metadata >=0.1.13` · `rxjs >=7.0.0` · `ulid >=2.3.0`
 
 ---
 
 ## Sub-Path Exports
 
-To avoid forcing consumers to install unused ORM drivers or optional modules, `@bts-soft/common` exposes dedicated sub-path entry points:
+Defined in `packages/common/package.json` (`exports` and `typesVersions`):
 
-| Import Path | Description |
+| Import Path | Exported Symbols |
 | :--- | :--- |
-| `@bts-soft/common` | Main entry point (core bases, interceptors, filters, decorators, DTOs, logger, modules, utils) |
+| `@bts-soft/common` | Main entry point (bases, `PrismaBase`, `IPrismaEntity`, GraphQL, interceptors, filters, decorators, DTOs, logger, modules, resilience, utils) |
 | `@bts-soft/common/core` | `AgnosticEntity` |
 | `@bts-soft/common/typeorm` | `TypeOrmBaseEntity` |
 | `@bts-soft/common/sequelize` | `SequelizeBaseEntity` |
 | `@bts-soft/common/mongoose` | `MongooseBaseEntity` |
-| `@bts-soft/common/prisma` | `PrismaBase` |
-| `@bts-soft/common/graphql` | `GraphqlBaseEntity` |
-| `@bts-soft/common/interceptors` | `GeneralResponseInterceptor` |
+| `@bts-soft/common/prisma` | `PrismaBase`, `IPrismaEntity` |
+| `@bts-soft/common/graphql` | `GraphqlBaseEntity` only |
+| `@bts-soft/common/interceptors` | `GeneralResponseInterceptor` only |
 | `@bts-soft/common/filters` | `RestExceptionFilter` |
-| `@bts-soft/common/resilience` | `ResilienceModule`, `DistributedLockService`, `IdempotencyInterceptor`, `Idempotent` |
+| `@bts-soft/common/resilience` | `ResilienceModule`, `DistributedLockService`, `DistributedLock`, `IdempotencyInterceptor`, `Idempotent`, `IDEMPOTENT_METADATA`, `IdempotentOptions`, `DistributedLockOptions` |
+| `@bts-soft/common/package.json` | Package metadata |
 
 ---
 
 ## Core and Agnostic Bases
 
-### AgnosticEntity
+### `AgnosticEntity` (`src/core/bases/AgnosticEntity.ts`)
 
-Located in `src/core/bases/AgnosticEntity.ts`. A framework- and ORM-agnostic base class providing standard audit fields:
+Abstract framework- and ORM-agnostic base class:
+- `id: string = IdGenerator.generate()`
+- `createdAt: Date = new Date()`
+- `updatedAt: Date = new Date()`
+- `protected generateId(strategy?: IdStrategy): string`
+- `protected get entityName(): string`
 
-- `id: string`
-- `createdAt: Date`
-- `updatedAt: Date`
-- `deletedAt?: Date | null`
+### `AgnosticResponse` (`src/core/bases/AgnosticResponse.ts`)
 
-### AgnosticResponse and BaseResponse
+All fields are optional:
+- `message?: string` *(no default — `undefined`)*
+- `success?: boolean = true`
+- `timeStamp?: string = new Date().toISOString()`
+- `statusCode?: number = 200`
 
-Located in `src/core/bases/AgnosticResponse.ts` and `src/bases/BaseResponse.ts`. Standardized response envelope classes:
+### `BaseEntity` (`src/bases/BaseEntity.ts`)
 
-- `success: boolean` (default `true`)
-- `message: string`
-- `statusCode: number` (default `200`)
-- `timeStamp: string`
+Abstract class with `@Expose()` on `id`, `createdAt`, `updatedAt` (initialized like `AgnosticEntity`), plus `protected generateId(strategy?: IdStrategy): string` and `protected get entityName(): string`.
 
-### BaseEntity
+### `BaseResponse` (`src/bases/BaseResponse.ts`)
 
-Located in `src/bases/BaseEntity.ts`. Standard base entity class for general domain models.
+Decorated with `class-validator` (`@IsOptional`, `@IsString`/`@IsBoolean`/`@IsInt`) and `@Expose()`:
+- `message?: string = 'Operation executed successfully'`
+- `success?: boolean = true`
+- `timeStamp?: string = new Date().toISOString()`
+- `statusCode?: number = 200`
 
 ---
 
 ## ORM Adapters
 
-ORM-specific base entities are isolated into sub-paths so that importing `@bts-soft/common` does not require installing TypeORM, Sequelize, or Mongoose.
+Heavy ORM base entities are isolated into sub-paths so unused ORMs are never pulled in.
 
 ### TypeORM
 
@@ -217,10 +190,12 @@ export class UserEntity extends TypeOrmBaseEntity {
 }
 ```
 
-`TypeOrmBaseEntity` provides:
-- Primary key `id` (auto-generated ULID/UUID/NanoID via `IdGenerator`)
-- `createdAt`, `updatedAt`, and `deletedAt` columns
-- Lifecycle hooks (`@BeforeInsert`, `@AfterInsert`, `@AfterUpdate`, `@AfterRemove`) with debug logging
+Extends TypeORM `BaseEntity` and provides:
+- `@PrimaryColumn({ type: 'varchar', length: 36 }) id: string = IdGenerator.generate()` (`ulid`, `uuid`, `snowflake`, or `cuid`)
+- `@CreateDateColumn({ type: 'timestamp' }) createdAt: Date = new Date()`
+- `@UpdateDateColumn({ type: 'timestamp' }) updatedAt: Date = new Date()`
+- Lifecycle hooks: `@AfterInsert() logInsert()`, `@AfterUpdate() logUpdate()`, `@BeforeRemove() logRemove()`
+- Protected helpers: `generateId(strategy?: IdStrategy): string`, `entityName: string`
 
 ### Sequelize
 
@@ -235,6 +210,8 @@ export class UserModel extends SequelizeBaseEntity<UserModel> {
 }
 ```
 
+Signature: `abstract class SequelizeBaseEntity<T extends object = any, K extends object = any> extends Model<T, K>` with `@Table({ timestamps: true })`, `@PrimaryKey` `id` (`DataType.STRING(36)`, default `() => IdGenerator.generate()`), `@CreatedAt createdAt: Date`, `@UpdatedAt updatedAt: Date`, and `protected generateId(strategy?: IdStrategy): string`.
+
 ### Mongoose
 
 ```typescript
@@ -248,48 +225,79 @@ export class UserDocument extends MongooseBaseEntity {
 }
 ```
 
+Provides `@Prop({ type: String, default: () => IdGenerator.generate() }) _id: string = IdGenerator.generate()` (primary key is **`_id`**), `@Prop() createdAt: Date`, `@Prop() updatedAt: Date`, and `protected generateId(strategy?: IdStrategy): string`.
+
 ### Prisma
 
 ```typescript
-import { PrismaBase } from '@bts-soft/common/prisma';
+import { PrismaBase, IPrismaEntity } from '@bts-soft/common/prisma';
+// Also exported directly from @bts-soft/common
 ```
 
-Also exported from the main `@bts-soft/common` entry point since it requires no mandatory runtime peer dependency.
+- `abstract class PrismaBase` with `static generateId(strategy?: IdStrategy): string`, `id: string = IdGenerator.generate()`, `createdAt: Date = new Date()`, `updatedAt: Date = new Date()`.
+- `interface IPrismaEntity { id: string; createdAt: Date; updatedAt: Date }`.
 
 ---
 
 ## GraphQL Support
 
-### GraphQL Module
+### `GraphqlModule`
 
-`GraphqlModule` configures `@nestjs/graphql` with `@nestjs/apollo`, automatic schema generation, context forwarding (`req`, `res`), and standardized error formatting.
+Configures `@nestjs/graphql` with Apollo (`ApolloDriver` or `ApolloFederationDriver`), registers `Upload: GraphQLUpload`, registers `APP_FILTER -> HttpExceptionFilter`, strips `stacktrace`/`locations`/`path` in `formatError`, and exports `GraphQLModule`.
 
 ```typescript
 import { Module } from '@nestjs/common';
 import { GraphqlModule } from '@bts-soft/common';
 
 @Module({
-  imports: [GraphqlModule.forRoot()],
+  imports: [
+    GraphqlModule.forRoot({
+      path: '/graphql',
+      playground: true,
+      debug: false,
+    }),
+  ],
 })
 export class AppModule {}
 ```
 
-### GraphQL Base Entity and Response
+**`GraphqlModuleOptions` & Defaults:**
 
-- `GraphqlBaseEntity`: `@ObjectType()` base class with `id`, `createdAt`, and `updatedAt` GraphQL fields.
-- `GraphqlBaseResponse`: `@ObjectType()` base response with `success`, `message`, `statusCode`, `timeStamp`, and `pagination`.
+| Option | Type | Default |
+| :--- | :--- | :--- |
+| `path` | `string` | `'/graphql'` |
+| `autoSchemaFile` | `string \| boolean` | `join(process.cwd(), 'src/schema.gql')` |
+| `playground` | `boolean` | `true` |
+| `debug` | `boolean` | `false` |
+| `installSubscriptionHandlers` | `boolean` | `true` |
+| `csrfPrevention` | `boolean` | `false` |
+| `federation` | `boolean` | `false` (`true` selects `ApolloFederationDriver`) |
+| `driver` | `any` | Overrides driver selection |
+| `webSocket` | `{ enabled?: boolean; path?: string; keepAlive?: number }` | `graphql-ws` enabled unless `false`; `subscriptions-transport-ws` `path` defaults to `path` (`'/graphql'`), `keepAlive: 10000` |
 
-### GraphQL Exception Filter
+**Context object:** `{ req, res, request, user, language }` (`language` defaults to `'en'`; falls back to `connection?.context` for subscriptions).
 
-`HttpExceptionFilter` (in `src/graphql/errorHandling.filter.ts`) catches GraphQL exceptions, logs them, and formats them into a consistent GraphQL error structure.
+### `GraphqlBaseEntity` and `GraphqlBaseResponse`
+
+- `GraphqlBaseEntity`: `@ObjectType({ isAbstract: true })` extending `AgnosticEntity` with `id` (`ID`), `createdAt`, `updatedAt`.
+- `GraphqlBaseResponse`: `@ObjectType({ isAbstract: true })` extending `AgnosticResponse` with nullable `message = 'Operation executed successfully'`, `success = true`, `timeStamp`, `statusCode = 200` (`Int`).
+
+### `HttpExceptionFilter` (`src/graphql/errorHandling.filter.ts`)
+
+`@Catch()` implementing `GqlExceptionFilter`. Returns a `GraphQLError` whose `extensions` contain `response`, `success: false`, `statusCode`, `timeStamp` (`YYYY-MM-DD`), `code` (`exception.extensions?.code || (statusCode === 400 ? 'BAD_REQUEST' : 'INTERNAL_SERVER_ERROR')`), with `stacktrace`, `error`, `locations`, and `path` set to `undefined`.
 
 ---
 
 ## Interceptors and Response Formatting
 
-### setupInterceptors
+### `setupInterceptors(app: INestApplication)`
 
-Helper function to register global interceptors on a NestJS application instance:
+Registers the following global interceptors in order (using `new Reflector()`):
+1. `ClassSerializerInterceptor`
+2. `SqlInjectionInterceptor`
+3. `GeneralResponseInterceptor`
+
+*(Does **not** register `RequestLoggingInterceptor` or `IdempotencyInterceptor` — register those explicitly when needed.)*
 
 ```typescript
 import { NestFactory } from '@nestjs/core';
@@ -303,48 +311,69 @@ async function bootstrap() {
 }
 ```
 
-### GeneralResponseInterceptor and ResponseFormatter
+### `GeneralResponseInterceptor` and `ResponseFormatter`
 
-Wraps controller return values into a uniform API response envelope:
+- Leaves GraphQL contexts untouched (and rethrows raw GraphQL errors).
+- For REST responses, wraps return values via `ResponseFormatter.formatSuccess(data)`:
 
 ```json
 {
   "success": true,
   "statusCode": 200,
-  "message": "Success",
-  "data": {},
-  "timeStamp": "2026-12-07T00:00:00.000Z"
+  "message": "Request successful",
+  "timeStamp": "2026-12-25T12:00:00.000Z",
+  "pagination": null,
+  "url": null,
+  "items": [],
+  "data": {}
 }
 ```
 
-`ResponseFormatter` handles both single objects, arrays, and paginated responses.
+*(If `data` is already a non-array object with both `success` and `statusCode` keys, its `statusCode`, `message`, and `data` are preserved; `items` resolves from `data?.items` or `data?.data?.items` or `[]`.)*
 
-### SqlInjectionInterceptor
-
-Inspects incoming HTTP and GraphQL request payloads (`body`, `query`, `params`) for common SQL injection patterns and throws `BadRequestException` when suspicious input is detected. Can be bypassed per-handler or per-controller using `@SkipSqlCheck()`.
-
-### RequestLoggingInterceptor
-
-Located in `src/interceptors/request-logging.interceptor.ts`. A lightweight interceptor that:
-1. Reads `x-correlation-id` or `x-request-id` from incoming HTTP headers, or generates a UUID v4.
-2. Sets `x-correlation-id` on the HTTP response header.
-3. Executes the request inside `RequestContext.run({ correlationId }, ...)` so all downstream logs automatically include the correlation ID.
-4. Logs the request method, URL/target, status code, and execution latency in milliseconds.
-
----
-
-## Exception Filters
-
-### RestExceptionFilter
-
-Located in `src/filters/rest-exception.filter.ts`. Catches all HTTP and unhandled exceptions in REST endpoints and returns a normalized error envelope:
+`ResponseFormatter.formatError(error)` produces:
 
 ```json
 {
   "success": false,
   "statusCode": 500,
-  "message": "Internal server error",
-  "timeStamp": "2026-12-07T00:00:00.000Z",
+  "message": "An unexpected error occurred",
+  "timeStamp": "2026-12-25T12:00:00.000Z",
+  "error": "Unknown error"
+}
+```
+
+### `SqlInjectionInterceptor`
+
+Takes `Reflector` in its constructor (`new SqlInjectionInterceptor(reflector)`). Recursively scans HTTP `{ ...body, ...query, ...params }` or GraphQL `getArgs()` (max recursion depth `10`, skips strings shorter than `4` characters) for 5 attack classes:
+1. Logic bypasses (e.g. `' OR 1=1`)
+2. `UNION [ALL] SELECT`
+3. Stacked SQL queries (`DROP`, `DELETE`, `UPDATE`, `INSERT`, `TRUNCATE`, `ALTER`, `CREATE`, `GRANT`, `REVOKE`)
+4. Time-delay attacks (`WAITFOR DELAY`, `DBMS_LOCK.SLEEP`, `pg_sleep`, `sleep(N)`)
+5. System command execution (`EXEC[UTE] xp_cmdshell` / `sp_executesql`)
+
+Throws `BadRequestException('Invalid inputs: Suspicious patterns detected.')`. Bypass per-route or per-class with `@SkipSqlCheck()`.
+
+### `RequestLoggingInterceptor`
+
+1. For HTTP: reads `x-correlation-id` / `x-request-id` (or generates UUID v4), sets `x-correlation-id` on the response, opens `RequestContext.run({ correlationId }, ...)`, and logs method, URL, status, and `{ durationMs, status }` via `CommonLoggerService` (context `'HTTP'`).
+2. For non-HTTP (`graphql`, `rpc`, `ws`): generates a fresh UUID and logs `${type.toUpperCase()} ${ClassName}.${HandlerName}` with status `'OK'` or error status/`500`.
+
+---
+
+## Exception Filters
+
+### `RestExceptionFilter`
+
+Catches exceptions on REST endpoints, calls `ResponseFormatter.formatError(exception)`, and appends `path: request.url`:
+
+```json
+{
+  "success": false,
+  "statusCode": 500,
+  "message": "An unexpected error occurred",
+  "timeStamp": "2026-12-25T12:00:00.000Z",
+  "error": "Unknown error",
   "path": "/api/example"
 }
 ```
@@ -353,112 +382,66 @@ Located in `src/filters/rest-exception.filter.ts`. Catches all HTTP and unhandle
 
 ## Decorators
 
-### CurrentUser
-
-Parameter decorator that extracts the authenticated user from either HTTP (`request.user`) or GraphQL (`GqlExecutionContext`) execution contexts:
-
-```typescript
-@Get('profile')
-getProfile(@CurrentUser() user: CurrentUserDto) {
-  return user;
-}
-```
-
-### Public
-
-Marks a route or GraphQL resolver as public, allowing authentication guards to bypass token verification:
-
-```typescript
-@Public()
-@Get('health')
-healthCheck() {
-  return { status: 'ok' };
-}
-```
-
-### SkipSqlCheck
-
-Bypasses `SqlInjectionInterceptor` on specific routes or controllers when raw text/query payloads are expected:
-
-```typescript
-@SkipSqlCheck()
-@Post('webhook')
-handleWebhook(@Body() payload: unknown) {
-  return payload;
-}
-```
+- **`@CurrentUser()`:** Parameter decorator returning `request.user` (HTTP) or `ctx.req?.user || ctx.user` (GraphQL), or `null` if absent. (The `data` argument is ignored.)
+- **`@Public()`:** Sets metadata `IS_PUBLIC_KEY = 'isPublic'` to `true`.
+- **`@SkipSqlCheck()`:** Sets metadata `SKIP_SQL_CHECK_KEY = 'skipSqlCheck'` to `true` to bypass `SqlInjectionInterceptor`.
 
 ---
 
 ## DTOs
 
-### PaginationDto
-
-Standardized pagination query DTO with `class-validator` and `class-transformer` decorators:
-
-- `page?: number` (default `1`, min `1`)
-- `limit?: number` (default `10`, min `1`, max `100`)
-- `sortBy?: string`
-- `sortOrder?: 'ASC' | 'DESC'`
-
-### CurrentUserDto
-
-Typed DTO representing the authenticated user payload (`id`, `email`, `role`, etc.).
+- **`PaginationDto`** (`@InputType`):
+  - `page: number = 1` (`@IsOptional`, `@Type(() => Number)`, `@IsInt`, `@Min(1)`)
+  - `limit: number = 10` (`@IsOptional`, `@Type(() => Number)`, `@IsInt`, `@Min(1)`, `@Max(100)`)
+- **`PaginationInfo`** (`@ObjectType`):
+  - `totalPages: number` (`Int`)
+  - `currentPage: number` (`Int`)
+  - `totalItems: number` (`Int`)
+- **`CurrentUserDto`** (`@ObjectType`):
+  - `id: string` (`ID`)
+  - `email: string` (`String`)
+  - `roles: string[]` (`[String]`)
 
 ---
 
 ## Logging and Request Context
 
-### RequestContext
+### `RequestContext`
 
-Located in `src/logger/request-context.ts`. A zero-dependency `AsyncLocalStorage` wrapper (`node:async_hooks`) for propagating request-scoped metadata across async boundaries:
+Zero-dependency `AsyncLocalStorage` wrapper (`node:async_hooks`) with `RequestContextData { correlationId: string; [key: string]: unknown }`:
+- `RequestContext.run<T>(data, fn): T`
+- `RequestContext.getStore(): RequestContextData | undefined`
+- `RequestContext.getCorrelationId(): string | undefined`
 
-```typescript
-import { RequestContext } from '@bts-soft/common';
+### `CommonLoggerService`
 
-RequestContext.run({ correlationId: 'req-123' }, () => {
-  const id = RequestContext.getCorrelationId(); // 'req-123'
-});
-```
-
-### CommonLoggerService
-
-Located in `src/logger/logger.service.ts`. Standardized transient logger service supporting:
-- Automatic `correlationId` injection from `RequestContext`.
-- **Structured JSON Logging** when `NODE_ENV === 'production'`, outputting `timestamp`, `level`, `context`, `correlationId`, `message`, `trace`, and `meta`.
-- Standard NestJS `Logger` formatting in development and test environments.
-
-```typescript
-import { CommonLoggerService } from '@bts-soft/common';
-
-const logger = new CommonLoggerService();
-logger.setContext('UserService');
-logger.log('User created', undefined, { userId: '01J...' });
-```
+`@Injectable({ scope: Scope.TRANSIENT })` with default context `'BTS-Soft'` and exported `LogLevel = 'log' | 'error' | 'warn' | 'debug' | 'verbose'`:
+- Methods: `setContext(context)`, `log(message, context?, meta?)`, `error(message, trace?, context?, meta?)`, `warn(message, context?, meta?)`, `debug(message, context?, meta?)`, `verbose(message, context?, meta?)`.
+- In `NODE_ENV === 'production'`: emits structured JSON (`timestamp`, `level`, `context`, `message`, plus optional `correlationId`, `trace`, `meta`).
+- Outside production: delegates to NestJS `Logger` (`meta` is omitted in non-production formatting).
 
 ---
 
 ## Resilience Module
 
-Exported via `@bts-soft/common/resilience` (and re-exported from `@bts-soft/common`).
+Exported via `@bts-soft/common/resilience` and the main barrel. `ResilienceModule` is `@Global()` (use directly or via `ResilienceModule.forRoot()`, which takes no options) and exports `DistributedLockService` and `IdempotencyInterceptor`.
 
-```typescript
-import { Module } from '@nestjs/common';
-import { ResilienceModule } from '@bts-soft/common/resilience';
+Both services optionally inject a Redis client via the string DI token **`"RedisService"`** (from `@bts-soft/cache`).
 
-@Module({
-  imports: [ResilienceModule.forRoot()],
-})
-export class AppModule {}
-```
+### `DistributedLockService` and `@DistributedLock`
 
-### DistributedLockService
+- `executeWithLock<T>(lockKey: string, fn: () => Promise<T>, options?: Omit<DistributedLockOptions, 'lockKey'>): Promise<T>`
+  - Defaults: `ttlMs = 10000`, `timeoutMs = 5000`, `retryIntervalMs = 100`.
+  - If `"RedisService"` is **not** injected, uses an in-memory lock map.
+  - If `"RedisService"` **is** injected and throws at runtime, retries until `timeoutMs` and throws `Failed to acquire distributed lock for key: ${lockKey}` (no in-memory fallback on Redis errors).
+- `@DistributedLock(lockKey, options?)` — Method decorator expecting `this.distributedLockService` on the class instance (if absent, runs the method unlocked).
 
-Provides distributed locking backed by `@bts-soft/cache` (Redis) with automatic in-memory fallback when Redis is unavailable.
+### `IdempotencyInterceptor` and `@Idempotent`
 
-### IdempotencyInterceptor and Idempotent Decorator
-
-Prevents duplicate processing of mutating requests by caching responses keyed by `x-idempotency-key`:
+- Metadata token: `IDEMPOTENT_METADATA = 'IDEMPOTENT_METADATA'`.
+- `@Idempotent(options?: IdempotentOptions)` where `IdempotentOptions = { ttl?: number; headerName?: string; keyResolver?: (req: any) => string }` (`ttl` in **seconds**, default `60`; `headerName` default `'x-idempotency-key'`).
+- Key resolution order: `options.keyResolver(req)` -> `req.headers[headerName]` -> `req.body.idempotencyKey`. If no key is found, skips caching/locking.
+- Throws `ConflictException` if a request with the same key is currently in flight (`idempotency:lock:${key}`). Caches responses under `idempotency:${key}` (falls back to in-memory cache if Redis is absent or throws).
 
 ```typescript
 @Post('orders')
@@ -473,58 +456,77 @@ createOrder(@Body() dto: CreateOrderDto) {
 
 ## Infrastructure Modules
 
-### CommonConfigModule
-
-Wraps `@nestjs/config` (`ConfigModule.forRoot({ isGlobal: true })`) with standardized environment loading.
-
-### ThrottlingModule
-
-Wraps `@nestjs/throttler` with `CommonThrottlerGuard` supporting both HTTP and GraphQL execution contexts.
-
-### TranslationModule
-
-Wraps `nestjs-i18n` with `AcceptLanguageResolver`, `QueryResolver`, and `HeaderResolver`, configured with a default fallback language and customizable locales path.
+- **`ConfigModule`** (`src/config/config.module.ts`): Wraps `@nestjs/config` with `isGlobal: true`, `cache: true`, and `envFilePath: \`.env.${process.env.NODE_ENV || 'development'}\``.
+- **`ThrottlingModule`** (`src/throttler/throttling.module.ts`): `ThrottlingModule.forRoot(options?: ThrottlerModuleOptions)` (not `@Global()`). Default limits: `short` (`ttl: 1000, limit: 3`), `medium` (`ttl: 10000, limit: 20`), `long` (`ttl: 60000, limit: 100`). Registers `CommonThrottlerGuard` (HTTP & GraphQL) as `APP_GUARD` and exports `Throttler`.
+- **`TranslationModule`** (`src/translation/translation.module.ts`): `@Global()` `TranslationModule.forRoot(options?: TranslationModuleOptions)` wrapping `nestjs-i18n` with `HeaderResolver(['x-lang'])` and `AcceptLanguageResolver()` (no `QueryResolver`). Options: `fallbackLanguage = 'en'`, `localesPath` (probes common locations), `watch = true`.
 
 ---
 
 ## Utilities
 
-### IdGenerator
+### `IdGenerator` (`src/utils/id-generator.ts`)
 
-Located in `src/utils/id-generator.ts`. Configurable ID generator supporting:
-- `ulid` (default, lexicographically sortable)
-- `uuid` (Node.js `crypto.randomUUID()`)
-- `nanoid`
+`IdStrategy = 'ulid' | 'uuid' | 'snowflake' | 'cuid'`:
+- `ulid` *(default)* — Lexicographically sortable ULID.
+- `uuid` — RFC 4122 v4 (`crypto.randomUUID()`).
+- `snowflake` — 64-bit stringified `BigInt`: epoch `2024-01-01T00:00:00.000Z` (`1704067200000`), 41-bit ms timestamp, 10-bit worker ID (`0–1023`, default `1`), 12-bit sequence (`0–4095`).
+- `cuid` — `c` + base36 timestamp + sequence mod 1000 + random entropy.
 
-### displayConsoles
+Methods: `IdGenerator.setDefaultStrategy(strategy)`, `IdGenerator.setWorkerId(workerId)`, `IdGenerator.generate(strategy?)`.
 
-Located in `src/production/displayConsoles.ts`. Prints a standardized startup banner with the application name and URL.
+### Console Utilities (`src/production/displayConsoles.ts`)
+
+- `disableConsoleInProduction(): void` — Replaces `console.log`, `error`, `warn`, `info`, and `debug` with no-ops when `NODE_ENV === 'production'`.
+- `displayAppBanner(appName: string, port: number | string): void` — Prints `[BTS-SOFT] <appName> is running on: http://localhost:<port>`.
 
 ---
 
-## Testing
+## Testing and Building
 
-The package includes both unit tests (under `src/**/*.spec.ts`) and end-to-end tests (under `test/e2e/`).
+> **Note:** `npm test`, `npm run test:cov`, `npm run test:e2e`, and `npm run test:all` all spin up and tear down `docker-compose.test.yml` (PostgreSQL on port `5435`, MongoDB on port `27018`). Use `npx vitest run src` or `npm run test:watch` to run unit tests without Docker.
 
 ```bash
-# Run unit tests
-npm run test
-
-# Run unit tests with coverage
-npm run test:cov
-
-# Run end-to-end tests (starts Postgres and MongoDB via Docker Compose)
-npm run test:e2e
-
-# Run all tests
-npm run test:all
-
 # Build TypeScript output
 npm run build
+
+# Unit tests without Docker
+npx vitest run src
+npm run test:watch
+
+# Full scripts (manage Docker Compose automatically)
+npm run test
+npm run test:cov
+npm run test:e2e
+npm run test:all
 ```
+
+---
+
+## Repository and Links
+
+- **npm Package:** [@bts-soft/common](https://www.npmjs.com/package/@bts-soft/common)
+- **GitHub Source:** [packages/common](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/common)
+- **Monorepo Root:** [Omar-Sa6ry/bts-soft](https://github.com/Omar-Sa6ry/bts-soft)
+- **Issues Tracker:** [bts-soft Issues](https://github.com/Omar-Sa6ry/bts-soft/issues)
 
 ---
 
 ## License
 
-MIT
+MIT ([LICENSE](https://opensource.org/licenses/MIT))
+
+---
+
+## Author and Contact
+
+Built and maintained by **Omar Sabry** — Backend Software Engineer.
+
+| Platform | Contact / Link |
+| :--- | :--- |
+| **NPM** | [https://www.npmjs.com/~omarsabry](https://www.npmjs.com/~omarsabry) |
+| **GitHub** | [https://github.com/Omar-Sa6ry](https://github.com/Omar-Sa6ry) |
+| **Portfolio** | [https://omarsabry.vercel.app/](https://omarsabry.vercel.app/) |
+| **LinkedIn** | [https://www.linkedin.com/in/engomarsabry](https://www.linkedin.com/in/engomarsabry) |
+| **Email** | [omarsabry.dev@gmail.com](mailto:omarsabry.dev@gmail.com) |
+| **Phone** | `+201091854368` |
+| **WhatsApp** | [https://wa.me/201091854368](https://wa.me/201091854368) |

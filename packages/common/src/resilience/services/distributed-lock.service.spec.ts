@@ -1,4 +1,3 @@
-import { RedisService } from '@bts-soft/cache';
 import { DistributedLockService } from './distributed-lock.service';
 
 describe('DistributedLockService', () => {

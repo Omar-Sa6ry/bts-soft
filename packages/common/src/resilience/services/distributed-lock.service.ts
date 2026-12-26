@@ -1,6 +1,6 @@
 import { Injectable, Optional, Inject, Logger } from "@nestjs/common";
 import { DistributedLockOptions } from "../interfaces/resilience.interface";
-import { RedisService } from "@bts-soft/cache";
+import type { RedisService } from "@bts-soft/cache";
 
 @Injectable()
 export class DistributedLockService {
