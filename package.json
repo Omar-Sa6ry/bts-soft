@@ -1,6 +1,6 @@
 {
   "name": "bts-soft",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "Enterprise NestJS infrastructure monorepo bundling @bts-soft/core, @bts-soft/common, @bts-soft/cache, @bts-soft/validation, @bts-soft/notifications, and @bts-soft/upload.",
   "main": "index.js",
   "files": [
@@ -15,7 +15,12 @@
   ],
   "scripts": {
     "build:all": "pnpm --filter @bts-soft/cache build && pnpm --filter @bts-soft/common --filter @bts-soft/validation --filter @bts-soft/notifications --filter @bts-soft/upload -r build && pnpm --filter @bts-soft/core build",
-    "start": "pnpm build:all"
+    "start": "pnpm build:all",
+    "test:all": "node scripts/run-tests.mjs --type=all",
+    "test:unit": "node scripts/run-tests.mjs --type=unit",
+    "test:e2e": "node scripts/run-tests.mjs --type=e2e",
+    "test:e2e:local": "node scripts/run-tests.mjs --type=e2e --local",
+    "test:pkg": "node scripts/run-tests.mjs"
   },
   "devDependencies": {
     "typescript": "^5.0.0"

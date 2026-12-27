@@ -59,7 +59,7 @@
 
 The ecosystem consists of two tightly integrated repositories:
 
-1. **[`Omar-Sa6ry/bts-soft`](https://github.com/Omar-Sa6ry/bts-soft)** (`v1.1.4`) — The **pnpm monorepo** hosting **6 published npm packages**:
+1. **[`Omar-Sa6ry/bts-soft`](https://github.com/Omar-Sa6ry/bts-soft)** (`v1.1.5`) — The **pnpm monorepo** hosting **6 published npm packages**:
    - **`@bts-soft/core`** — Unified meta-package bundling `notifications`, `cache`, `validation`, and `common` at pinned, integration-tested versions.
    - **`@bts-soft/notifications`** — Enterprise 13-channel BullMQ notification engine with circuit breakers, DLQ, DLR, outbox relay, deduplication, SSRF protection, and Handlebars/i18n templates.
    - **`@bts-soft/validation`** — 15 composite DTO validation decorators, `LowerWords`/`CapitalizeWords`, internal SQL injection regex, patched `ValidationPipe`, and a 5-algorithm rate-limiting engine for REST & GraphQL.
@@ -72,10 +72,10 @@ The ecosystem consists of two tightly integrated repositories:
 
 | # | Package | Version | License | npm Registry | GitHub Source / Docs | Bundled in `core`? | Primary Role |
 | :---: | :--- | :---: | :---: | :--- | :--- | :---: | :--- |
-| 1 | **`@bts-soft/core`** | `3.4.7` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/core) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/core/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/core) | Meta-package | One-step install bundling `notifications`, `cache`, `validation`, and `common` at pinned compatible versions. |
+| 1 | **`@bts-soft/core`** | `3.4.9` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/core) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/core/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/core) | Meta-package | One-step install bundling `notifications`, `cache`, `validation`, and `common` at pinned compatible versions. |
 | 2 | **`@bts-soft/notifications`** | `2.2.1` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/notifications) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/notifications) | Yes | 13-channel BullMQ notification engine with circuit breaker, DLQ, DLR, outbox relay, dedup, SSRF guard, and i18n templates. |
-| 3 | **`@bts-soft/validation`** | `1.3.4` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/validation) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/validation/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/validation) | Yes | 15 DTO decorators, `LowerWords`/`CapitalizeWords`, `ValidationPipe` patch, and 5-algorithm REST/GraphQL rate limiter. |
-| 4 | **`@bts-soft/common`** | `1.6.4` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/common) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/common/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/common) | Yes | ORM-agnostic bases, sub-path ORM adapters, interceptors, filters, resilience (`@Idempotent`, `@DistributedLock`), logger, ID generator. |
+| 3 | **`@bts-soft/validation`** | `1.3.5` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/validation) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/validation/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/validation) | Yes | 15 DTO decorators, `LowerWords`/`CapitalizeWords`, `ValidationPipe` patch, and 5-algorithm REST/GraphQL rate limiter. |
+| 4 | **`@bts-soft/common`** | `1.6.6` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/common) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/common/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/common) | Yes | ORM-agnostic bases, sub-path ORM adapters, interceptors, filters, resilience (`@Idempotent`, `@DistributedLock`), logger, ID generator. |
 | 5 | **`@bts-soft/upload`** | `1.7.3` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/upload) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/upload/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/upload) | Standalone | Cloudinary & local media/file/3D upload orchestration with chunking, BullMQ queue, webhooks, Strategy/Command/Observer patterns. |
 | 6 | **`@bts-soft/cache`** | `1.2.5` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/cache) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/cache/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/cache) | Yes | `RedisService` facade wrapping 15 Redis services, dual-gen `CacheManager`/Keyv config, health check, and observability hooks. |
 | 7 | **`@bts-soft/create-starter`** | `1.9.6` | Apache-2.0 | [npm](https://www.npmjs.com/package/@bts-soft/create-starter) | [Repo](https://github.com/Omar-Sa6ry/nest-starter) · [CLI](https://github.com/Omar-Sa6ry/nest-starter/tree/main/create-starter) | Companion CLI | Zero-config CLI scaffolder that provisions a customized NestJS 12 app from `Omar-Sa6ry/nest-starter`. |
@@ -97,10 +97,10 @@ The ecosystem consists of two tightly integrated repositories:
    - [Notification Delivery & Resilience Pipeline](#notification-delivery--resilience-pipeline)
    - [Media Upload Architecture](#media-upload-architecture)
    - [Core Architectural Principles](#core-architectural-principles)
-3. [Package 1: `@bts-soft/core` (`v3.4.7`)](#package-1-bts-softcore-v347)
+3. [Package 1: `@bts-soft/core` (`v3.4.9`)](#package-1-bts-softcore-v349)
 4. [Package 2: `@bts-soft/notifications` (`v2.2.1`)](#package-2-bts-softnotifications-v221)
-5. [Package 3: `@bts-soft/validation` (`v1.3.4`)](#package-3-bts-softvalidation-v134)
-6. [Package 4: `@bts-soft/common` (`v1.6.4`)](#package-4-bts-softcommon-v164)
+5. [Package 3: `@bts-soft/validation` (`v1.3.5`)](#package-3-bts-softvalidation-v135)
+6. [Package 4: `@bts-soft/common` (`v1.6.6`)](#package-4-bts-softcommon-v166)
 7. [Package 5: `@bts-soft/upload` (`v1.7.3`)](#package-5-bts-softupload-v173)
 8. [Package 6: `@bts-soft/cache` (`v1.2.5`)](#package-6-bts-softcache-v125)
 9. [Starter Template: `@bts-soft/create-starter` (`v1.9.6`) & `nest-starter` (`v1.0.0`)](#starter-template-bts-softcreate-starter-v196--nest-starter-v100)
@@ -123,11 +123,12 @@ bts-soft/
 ├── .github/
 │   ├── ISSUE_TEMPLATE/                # Bug report & feature request templates
 │   └── workflows/
-│       └── ci.yml                     # Automated install, ordered build & Vitest unit suites
+│       ├── ci.yml                     # Automated install, ordered build & Vitest unit suites
+│       └── publish.yml                # Automated npm publish workflow
 ├── assets/
 │   └── bts-soft-banner.gif            # Repository hero banner
 ├── packages/
-│   ├── core/                          # @bts-soft/core (v3.4.7) — Unified meta-package
+│   ├── core/                          # @bts-soft/core (v3.4.9) — Unified meta-package
 │   │   ├── src/index.ts               # Re-exports notifications, cache, validation, common
 │   │   ├── package.json
 │   │   └── README.md
@@ -146,7 +147,7 @@ bts-soft/
 │   │   │   └── index.ts
 │   │   ├── docker-compose.e2e.yml
 │   │   └── package.json
-│   ├── validation/                    # @bts-soft/validation (v1.3.4) — DTOs, pipe & rate limiter
+│   ├── validation/                    # @bts-soft/validation (v1.3.5) — DTOs, pipe & rate limiter
 │   │   ├── src/
 │   │   │   ├── decorators/            # 15 composite DTO validation decorators
 │   │   │   ├── pipe/                  # NestValidationPipe exception factory patch
@@ -155,7 +156,7 @@ bts-soft/
 │   │   │   ├── utility/               # LowerWords & CapitalizeWords helpers
 │   │   │   └── index.ts
 │   │   └── package.json
-│   ├── common/                        # @bts-soft/common (v1.6.4) — Shared NestJS standard library
+│   ├── common/                        # @bts-soft/common (v1.6.6) — Shared NestJS standard library
 │   │   ├── src/
 │   │   │   ├── bases/                 # BaseEntity, BaseResponse
 │   │   │   ├── config/                # ConfigModule
@@ -207,12 +208,16 @@ bts-soft/
 │       │   └── redis.module.ts
 │       ├── docker-compose.e2e.yml
 │       └── package.json
+├── scripts/
+│   └── run-tests.mjs                  # Unified unit & e2e test runner with error pinpoint reporting
+├── Makefile                           # Cross-platform GNU Make targets (Windows/macOS/Linux)
+├── Taskfile.yml                       # go-task v3 targets mirroring Makefile
 ├── ARCHITECTURE.md
 ├── SYSTEM_DESIGN.md
 ├── CONTRIBUTING.md
 ├── SECURITY.md
 ├── CODE_OF_CONDUCT.md
-├── package.json                       # Root workspace scripts (build:all, start)
+├── package.json                       # Root workspace scripts (build:all, start, test:*)
 ├── pnpm-workspace.yaml
 ├── tsconfig.base.json
 ├── license                            # MIT License
@@ -230,6 +235,12 @@ pnpm run build:all
 # Under the hood:
 # pnpm --filter @bts-soft/cache build && pnpm --filter @bts-soft/common --filter @bts-soft/validation --filter @bts-soft/notifications --filter @bts-soft/upload -r build && pnpm --filter @bts-soft/core build
 
+# Run unified unit & e2e test runner across all packages (see Makefile / Taskfile.yml below)
+pnpm test:all
+pnpm test:unit
+pnpm test:e2e
+pnpm test:e2e:local
+
 # Alias
 pnpm start
 ```
@@ -242,10 +253,10 @@ pnpm start
 
 ```text
 @bts-soft/nest-starter (v1.0.0) via @bts-soft/create-starter (v1.9.6)
-  ├── @bts-soft/core (v3.4.7) — Meta-Package
+  ├── @bts-soft/core (v3.4.9) — Meta-Package
   │     ├── @bts-soft/notifications (v2.2.1) ──► @bts-soft/cache
-  │     ├── @bts-soft/validation    (v1.3.4) ─ ─► @bts-soft/cache (optional RedisStore)
-  │     ├── @bts-soft/common        (v1.6.4) ─ ─► @bts-soft/cache (optional ResilienceModule)
+  │     ├── @bts-soft/validation    (v1.3.5) ─ ─► @bts-soft/cache (optional RedisStore)
+  │     ├── @bts-soft/common        (v1.6.6) ─ ─► @bts-soft/cache (optional ResilienceModule)
   │     └── @bts-soft/cache         (v1.2.5)
   └── @bts-soft/upload (v1.7.3, standalone) ──► @bts-soft/cache
 ```
@@ -338,7 +349,7 @@ Upload Request (REST Multipart / GraphQL Upload)
 
 ---
 
-## Package 1: `@bts-soft/core` (`v3.4.7`)
+## Package 1: `@bts-soft/core` (`v3.4.9`)
 
 [![npm](https://img.shields.io/npm/v/@bts-soft/core?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/core)
 [![Source](https://img.shields.io/badge/Source-packages%2Fcore-181717?style=flat-square&logo=github)](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/core)
@@ -354,8 +365,8 @@ Upload Request (REST Multipart / GraphQL Upload)
 | :--- | :---: | :--- |
 | `@bts-soft/notifications` | `2.2.1` | Full 13-channel BullMQ notification engine |
 | `@bts-soft/cache` | `1.2.5` | Redis facade, CacheManager/Keyv config, health, observability |
-| `@bts-soft/validation` | `1.3.4` | 15 DTO decorators, `WordsTransform`, `ValidationPipe` patch, 5-algorithm rate limiter |
-| `@bts-soft/common` | `1.6.4` | Bases, PrismaBase, GraphQL, interceptors, filters, resilience, logger, ID generator |
+| `@bts-soft/validation` | `1.3.5` | 15 DTO decorators, `WordsTransform`, `ValidationPipe` patch, 5-algorithm rate limiter |
+| `@bts-soft/common` | `1.6.6` | Bases, PrismaBase, GraphQL, interceptors, filters, resilience, logger, ID generator |
 
 **Peer Dependencies:** `@nestjs/common >=11.0.0`, `@nestjs/core >=11.0.0`.
 
@@ -554,7 +565,7 @@ export class AuthAlertsService {
 
 ---
 
-## Package 3: `@bts-soft/validation` (`v1.3.4`)
+## Package 3: `@bts-soft/validation` (`v1.3.5`)
 
 [![npm](https://img.shields.io/npm/v/@bts-soft/validation?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/validation)
 [![Source](https://img.shields.io/badge/Source-packages%2Fvalidation-181717?style=flat-square&logo=github)](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/validation)
@@ -640,7 +651,7 @@ export class AuthController {
 
 ---
 
-## Package 4: `@bts-soft/common` (`v1.6.4`)
+## Package 4: `@bts-soft/common` (`v1.6.6`)
 
 [![npm](https://img.shields.io/npm/v/@bts-soft/common?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/common)
 [![Source](https://img.shields.io/badge/Source-packages%2Fcommon-181717?style=flat-square&logo=github)](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/common)
@@ -991,7 +1002,7 @@ make test-e2e          # Brings up Docker test stack, runs E2E, tears down
 
 ## End-to-End Production Integration Example
 
-Below is a realistic bootstrap combining **`@bts-soft/core`** (`v3.4.7`) and standalone **`@bts-soft/upload`** (`v1.7.3`) using exact exported symbols from the source:
+Below is a realistic bootstrap combining **`@bts-soft/core`** (`v3.4.9`) and standalone **`@bts-soft/upload`** (`v1.7.3`) using exact exported symbols from the source:
 
 ```typescript
 // src/main.ts
@@ -1160,6 +1171,77 @@ pnpm --filter @bts-soft/cache test:e2e
 pnpm --filter @bts-soft/notifications test:e2e
 pnpm --filter @bts-soft/common test:e2e
 ```
+
+### Unified Test Runner ([`scripts/run-tests.mjs`](https://github.com/Omar-Sa6ry/bts-soft/blob/main/scripts/run-tests.mjs))
+
+A zero-dependency Node.js runner that discovers every package under `packages/*`, executes **unit** and **E2E** suites without stopping at the first failure, and prints a summary table plus pinpointed error details (package, suite type, failed test name, `file:line:col` location, and error message).
+
+```bash
+# Run all unit + E2E suites across all packages
+pnpm test:all
+# or: node scripts/run-tests.mjs --type=all
+
+# Run unit tests only / E2E tests only (Docker) / local E2E (uses test:e2e:local where defined)
+pnpm test:unit
+pnpm test:e2e
+pnpm test:e2e:local
+
+# Filter specific packages (short folder name or full scoped name)
+node scripts/run-tests.mjs --pkg=cache,validation --type=unit
+node scripts/run-tests.mjs upload
+
+# Useful flags
+node scripts/run-tests.mjs --type=all --report=test-report.json  # Save structured JSON report
+node scripts/run-tests.mjs --dry-run                             # Preview plan without executing
+node scripts/run-tests.mjs --verbose                             # Stream raw output live
+node scripts/run-tests.mjs --fail-fast                           # Stop on first failed suite
+node scripts/run-tests.mjs --help                                # Show all options
+```
+
+---
+
+### `Makefile` & `Taskfile.yml` (All Workspace Commands)
+
+The repository root provides full command parity between **[`Makefile`](https://github.com/Omar-Sa6ry/bts-soft/blob/main/Makefile)** (cross-platform GNU Make — works on Windows `cmd.exe`, macOS, and Linux) and **[`Taskfile.yml`](https://github.com/Omar-Sa6ry/bts-soft/blob/main/Taskfile.yml)** ([`go-task`](https://taskfile.dev/) v3).
+
+> **Naming convention:** `Makefile` targets use hyphens (`make test-unit`), while `Taskfile.yml` tasks use colons (`task test:unit`).
+
+To install `go-task` (optional — `make` works standalone):
+
+```bash
+# Windows (winget)
+winget install Task.Task
+
+# macOS (Homebrew)
+brew install go-task
+```
+
+#### Quick Command Comparison
+
+| Category | `Makefile` | `Taskfile.yml` | Description |
+| :--- | :--- | :--- | :--- |
+| **Help & Info** | `make help` / `make info` | `task --list` / `task info` | Show available commands & tool versions (`node`, `npm`, `pnpm`, `docker`, `git`) |
+| **Packages & Versions** | `make packages` / `make versions` | `task packages` / `task versions` | List all workspace packages and versions (root + `packages/*`) |
+| **Install & Setup** | `make install` / `make install-ci` / `make install-frozen` / `make setup` | `task install` / `task install:ci` / `task install:frozen` / `task setup` | Install deps (standard, CI-linked, frozen lockfile, or install + build) |
+| **Update Deps** | `make update-deps` / `make update-upload` | `task update:deps` / `task update:upload` | Update workspace deps or run `ncu` minor update in `@bts-soft/upload` |
+| **Build** | `make build` / `make rebuild` / `make build-<pkg>` / `make build-pkg PKG=<name>` | `task build` / `task rebuild` / `task build:<pkg>` / `task build:pkg PKG=<name>` | Build all in dependency order, rebuild cleanly, or build a single package |
+| **Typecheck** | `make typecheck` | `task typecheck` | Run `tsc --noEmit -p tsconfig.json` across all packages |
+| **Tests (All)** | `make test` / `make test-unit` / `make test-unit-ci` / `make test-e2e` / `make test-e2e-local` | `task test` / `task test:unit` / `task test:unit:ci` / `task test:e2e` / `task test:e2e:local` | Run tests via unified runner (or Docker-free `test-unit-ci` matching CI) |
+| **Tests (Reports & Plan)** | `make test-report` / `make test-unit-report` / `make test-e2e-report` / `make test-dry-run` | `task test:report` / `task test:unit:report` / `task test:e2e:report` / `task test:dry-run` | Save JSON reports (`REPORT=test-report.json`) or preview execution plan |
+| **Tests (Single Pkg)** | `make test-pkg PKG=cache TYPE=unit` / `make test-pkg-local PKG=cache` | `task test:pkg PKG=cache TYPE=unit` / `task test:pkg:local PKG=cache` | Run targeted package tests (`TYPE=all\|unit\|e2e`) |
+| **Tests (Per-Package)** | `make test-<pkg>[-e2e\|-e2e-local\|-watch\|-cov\|-all\|-unit-ci]` | `task test:<pkg>[:e2e\|:e2e:local\|:watch\|:cov\|:all\|:unit:ci]` | Run Vitest unit, E2E, watch, or coverage scripts directly per package |
+| **Docker Services** | `make docker-up` / `make docker-down` / `make docker-ps` | `task docker:up` / `task docker:down` / `task docker:ps` | Manage test/E2E containers (`cache`, `common`, `notifications`) |
+| **Docker Per-Stack** | `make docker-<stack>-up\|down\|logs` | `task docker:<stack>:up\|down\|logs` | Control `cache`, `common`, or `notifications` compose stacks individually |
+| **Clean** | `make clean` / `make clean-coverage` / `make clean-reports` / `make clean-pkg PKG=<name>` / `make clean-all` / `make clean-node-modules` | `task clean` / `task clean:coverage` / `task clean:reports` / `task clean:pkg PKG=<name>` / `task clean:all` / `task clean:node-modules` | Remove build artifacts (`dist`, `tsconfig.tsbuildinfo`), coverage, reports, or `node_modules` |
+| **CI & Checks** | `make ci` / `make check` / `make verify` | `task ci` / `task check` / `task verify` | Run full CI (`install-ci` + `build` + `test-unit-ci`), `typecheck` + unit tests, or `build` + unit tests |
+| **Publish & Audit** | `make publish-dry-run PKG=<name>` / `make publish-all-dry-run` / `make publish-pkg PKG=<name>` / `make publish-all` / `make publish-root` / `make outdated` / `make audit` | `task publish:dry-run PKG=<name>` / `task publish:all:dry-run` / `task publish:pkg PKG=<name>` / `task publish:all` / `task publish:root` / `task outdated` / `task audit` | Dry-run or publish (automatically skips already-published versions), check outdated deps, audit |
+| **Git Helpers** | `make git-status` / `make git-log` / `make git-diff` | `task git:status` / `task git:log` / `task git:diff` | Quick git status, last 15 commits, and diff stats |
+
+> **Docker port note:** Both `packages/cache/docker-compose.e2e.yml` and `packages/notifications/docker-compose.e2e.yml` bind host port `6380` for `redis-e2e`. Therefore `make docker-up` / `task docker:up` starts `common` (PostgreSQL on `5435`, MongoDB on `27018`) together with a single shared Redis E2E instance on `6380` to avoid port conflicts.
+
+> **Custom binary paths:** Both files accept variable overrides such as `PNPM`, `NPM`, `NODE`, `DOCKER_COMPOSE`, `GIT`, `PKG`, `TYPE`, and `REPORT` (e.g., `make info PNPM=C:/path/to/pnpm.cmd`).
+
+---
 
 ### CI Pipeline ([`.github/workflows/ci.yml`](https://github.com/Omar-Sa6ry/bts-soft/blob/main/.github/workflows/ci.yml))
 

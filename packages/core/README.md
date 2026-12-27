@@ -1,4 +1,4 @@
-<h1 align="center">@bts-soft/core (<code>v3.4.7</code>)</h1>
+<h1 align="center">@bts-soft/core</h1>
 
 <p align="center">
   <strong>Unified Enterprise NestJS Meta-Package</strong><br />
@@ -49,15 +49,15 @@
 
 ## Overview
 
-**`@bts-soft/core`** (`v3.4.7`) is the recommended single-install entry point for the **BTS Software (`bts-soft`)** NestJS infrastructure ecosystem. Instead of manually installing, updating, and reconciling version compatibility across four separate backend infrastructure libraries, you install **`@bts-soft/core`** once and import every public module, decorator, interceptor, filter, service, enum, and type from a single unified barrel (`packages/core/src/index.ts`).
+**`@bts-soft/core`** (`v3.4.9`) is the recommended single-install entry point for the **BTS Software (`bts-soft`)** NestJS infrastructure ecosystem. Instead of manually installing, updating, and reconciling version compatibility across four separate backend infrastructure libraries, you install **`@bts-soft/core`** once and import every public module, decorator, interceptor, filter, service, enum, and type from a single unified barrel (`packages/core/src/index.ts`).
 
 ### Bundled Packages & Exact Pinned Versions (`packages/core/package.json`)
 
 | # | Package | Pinned in `core` | Latest in Monorepo | npm | Source / Docs | Core Capability |
 | :---: | :--- | :---: | :---: | :--- | :--- | :--- |
 | 1 | **`@bts-soft/notifications`** | `2.2.1` | `2.2.1` | [npm](https://www.npmjs.com/package/@bts-soft/notifications) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/notifications) | 13-channel BullMQ notification engine with circuit breakers, DLQ, DLR, outbox relay, deduplication, SSRF protection, and Handlebars/i18n templates. |
-| 2 | **`@bts-soft/validation`** | `1.3.4` | `1.3.4` | [npm](https://www.npmjs.com/package/@bts-soft/validation) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/validation/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/validation) | 15 composite REST/GraphQL DTO decorators, `LowerWords`/`CapitalizeWords`, internal `SQL_INJECTION_REGEX`, `NestValidationPipe` patch (`isPatched`), and a 5-algorithm rate limiter. |
-| 3 | **`@bts-soft/common`** | `1.6.4` | `1.6.4` | [npm](https://www.npmjs.com/package/@bts-soft/common) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/common/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/common) | ORM-agnostic bases, isolated ORM sub-paths, response/logging/SQLi interceptors, exception filters, resilience (`@Idempotent`, `@DistributedLock`), and `IdGenerator`. |
+| 2 | **`@bts-soft/validation`** | `1.3.5` | `1.3.5` | [npm](https://www.npmjs.com/package/@bts-soft/validation) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/validation/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/validation) | 15 composite REST/GraphQL DTO decorators, `LowerWords`/`CapitalizeWords`, internal `SQL_INJECTION_REGEX`, `NestValidationPipe` patch (`isPatched`), and a 5-algorithm rate limiter. |
+| 3 | **`@bts-soft/common`** | `1.6.6` | `1.6.6` | [npm](https://www.npmjs.com/package/@bts-soft/common) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/common/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/common) | ORM-agnostic bases, isolated ORM sub-paths, response/logging/SQLi interceptors, exception filters, resilience (`@Idempotent`, `@DistributedLock`), and `IdGenerator`. |
 | 4 | **`@bts-soft/cache`** | `1.2.5` | `1.2.5` | [npm](https://www.npmjs.com/package/@bts-soft/cache) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/cache/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/cache) | `RedisService` facade wrapping 15 specialized Redis services, dual-gen `@nestjs/cache-manager`/Keyv config, `RedisHealth`, and observability hooks. |
 
 ### Companion Projects (Not Bundled Inside `@bts-soft/core`)
@@ -83,12 +83,12 @@
    - [Reliability, Security, Templates & Observability](#reliability-security-templates--observability)
    - [DI Injection Tokens (`Symbol`)](#di-injection-tokens-symbol)
    - [Code Example](#code-example)
-5. [Package 2: `@bts-soft/validation` (`v1.3.4`)](#package-2-bts-softvalidation-v134)
+5. [Package 2: `@bts-soft/validation` (`v1.3.5`)](#package-2-bts-softvalidation-v135)
    - [All 15 Composite DTO Decorators](#all-15-composite-dto-decorators)
    - [`LowerWords`, `CapitalizeWords`, `SQL_INJECTION_REGEX` & `ValidationPipe` Patch](#lowerwords-capitalizewords-sql_injection_regex--validationpipe-patch)
    - [5-Algorithm Rate Limiter Engine](#5-algorithm-rate-limiter-engine)
    - [DTO & Rate-Limit Code Examples](#dto--rate-limit-code-examples)
-6. [Package 3: `@bts-soft/common` (`v1.6.4`)](#package-3-bts-softcommon-v164)
+6. [Package 3: `@bts-soft/common` (`v1.6.6`)](#package-3-bts-softcommon-v166)
    - [ORM-Agnostic Bases & Sub-Path Exports](#orm-agnostic-bases--sub-path-exports)
    - [Interceptors, Filters & `ResponseFormatter`](#interceptors-filters--responseformatter)
    - [Decorators, DTOs, Logging & Infrastructure Modules](#decorators-dtos-logging--infrastructure-modules)
@@ -199,10 +199,10 @@ import {
 
 ```text
 Your NestJS Application (or @bts-soft/nest-starter)
-  ├── @bts-soft/core (v3.4.7) — Unified Meta-Package
+  ├── @bts-soft/core (v3.4.9) — Unified Meta-Package
   │     ├── @bts-soft/notifications (v2.2.1) ──► @bts-soft/cache
-  │     ├── @bts-soft/validation    (v1.3.4) ─ ─► @bts-soft/cache (optional RedisStore)
-  │     ├── @bts-soft/common        (v1.6.4) ─ ─► @bts-soft/cache (optional ResilienceModule)
+  │     ├── @bts-soft/validation    (v1.3.5) ─ ─► @bts-soft/cache (optional RedisStore)
+  │     ├── @bts-soft/common        (v1.6.6) ─ ─► @bts-soft/cache (optional ResilienceModule)
   │     └── @bts-soft/cache         (v1.2.5)
   └── @bts-soft/upload (v1.7.3, standalone) ──► @bts-soft/cache
 ```
@@ -360,7 +360,7 @@ export class SecurityAlertsService {
 
 ---
 
-## Package 2: `@bts-soft/validation` (`v1.3.4`)
+## Package 2: `@bts-soft/validation` (`v1.3.5`)
 
 [![npm](https://img.shields.io/npm/v/@bts-soft/validation?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/validation)
 [![Source](https://img.shields.io/badge/Source-packages%2Fvalidation-181717?style=flat-square&logo=github)](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/validation)
@@ -463,7 +463,7 @@ export class OtpController {
 
 ---
 
-## Package 3: `@bts-soft/common` (`v1.6.4`)
+## Package 3: `@bts-soft/common` (`v1.6.6`)
 
 [![npm](https://img.shields.io/npm/v/@bts-soft/common?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/common)
 [![Source](https://img.shields.io/badge/Source-packages%2Fcommon-181717?style=flat-square&logo=github)](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/common)
