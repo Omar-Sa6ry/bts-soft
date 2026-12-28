@@ -1,6 +1,6 @@
 {
   "name": "@bts-soft/core",
-  "version": "3.4.9",
+  "version": "3.5.0",
   "author": {
     "name": "Omar Sabry",
     "email": "omarsabry.dev@gmail.com",
@@ -37,14 +37,16 @@
   "files": [
     "dist",
     "!dist/**/*.spec.*",
-    "!dist/**/*.tsbuildinfo"
+    "!dist/**/*.tsbuildinfo",
+    "README.md",
+    "license"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@bts-soft/notifications": "2.2.1",
+    "@bts-soft/notifications": "2.2.2",
     "@bts-soft/cache": "1.2.5",
     "@bts-soft/validation": "1.3.5",
     "@bts-soft/common": "1.6.6"

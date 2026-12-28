@@ -1,14 +1,13 @@
 # Microsoft Teams Notification Channel
 
-The Microsoft Teams Channel posts real-time alerts and structured operational reports to Microsoft Teams channels via Office 365 / Power Automate Incoming Webhook connectors.
+The Microsoft Teams Channel posts text alerts to Microsoft Teams channels via Office 365 / Power Automate Incoming Webhook connectors.
 
 ---
 
 ## Architectural Features
 
-- **SSRF Hardening**: Validates destination webhook endpoints against internal subnets and metadata services using `SsrfValidator`.
-- **Adaptive Cards & MessageCards**: Formats messages using Microsoft Adaptive Cards or legacy Office 365 MessageCard JSON formats with themes, facts, and action links.
-- **Trace Propagation**: Outgoing HTTP requests carry OpenTelemetry W3C trace headers (`traceparent`, `tracestate`).
+- **SSRF Hardening:** Dynamic webhook URLs (`channelOptions.webhookUrl` or URL `message.recipientId`) are validated with `SsrfValidator.validateUrl()`, and all outbound requests use `SafeAgentFactory.createAgents()`.
+- **Trace Propagation:** Outgoing HTTP requests propagate `traceparent`, `tracestate`, and `X-Correlation-Id` headers.
 
 ---
 
@@ -21,15 +20,17 @@ TEAMS_WEBHOOK_URL=https://outlook.office.com/webhook/xxxxxxxx-xxxx-xxxx-xxxx-xxx
 
 ---
 
-## Channel Options (`channelOptions`)
+## Payload Behavior & Channel Options (`channelOptions`)
+
+The channel currently posts `{ text: message.body }` to the target webhook URL.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `webhookUrl` | `string` | Target Teams incoming webhook URL overriding default `TEAMS_WEBHOOK_URL`. |
-| `title` | `string` | Prominent header title displayed at the top of the Teams card. |
-| `themeColor` | `string` | Accent color hex string (e.g. `0076D7` for blue, `EA4335` for alert red). |
-| `sections` | `Array<object>` | Array of MessageCard sections containing markdown facts and details. |
-| `potentialAction` | `Array<object>` | Interactive actions (e.g. `OpenURI` buttons opening target dashboards). |
+| `webhookUrl` | `string` | Target Teams incoming webhook URL overriding `TEAMS_WEBHOOK_URL` (SSRF-validated). |
+| `timeout` | `number` | Request timeout in milliseconds (default: `8000`). |
+| `allowLocalhost` | `boolean` | Allow loopback targets during local development/testing only. |
+
+> **Note:** `message.title`, `message.subject`, Adaptive Cards, `themeColor`, `sections`, and `potentialAction` are not currently forwarded by `TeamsChannel` — only `{ text: body }` is sent.
 
 ---
 
@@ -37,7 +38,11 @@ TEAMS_WEBHOOK_URL=https://outlook.office.com/webhook/xxxxxxxx-xxxx-xxxx-xxxx-xxx
 
 ```typescript
 import { Injectable } from '@nestjs/common';
-import { NotificationService, ChannelType, NotificationCategory } from '@bts-soft/notifications';
+import {
+  NotificationService,
+  ChannelType,
+  NotificationCategory,
+} from '@bts-soft/notifications';
 
 @Injectable()
 export class IncidentAlertService {
@@ -47,30 +52,9 @@ export class IncidentAlertService {
     await this.notificationService.send(ChannelType.TEAMS, {
       recipientId: 'sre-channel',
       category: NotificationCategory.SYSTEM,
-      subject: 'Database Cluster Automatic Failover',
-      body: `Primary node failover completed on cluster ${clusterId}.`,
+      body: `Cluster Failover Alert: Primary node failover completed on cluster ${clusterId}. New primary: ${primaryNode}.`,
       channelOptions: {
-        themeColor: 'FF0000',
-        title: 'Cluster Failover Alert',
-        sections: [
-          {
-            activityTitle: 'Database Sentinel Notification',
-            activitySubtitle: 'Automated infrastructure failover',
-            facts: [
-              { name: 'Cluster ID', value: clusterId },
-              { name: 'New Primary Node', value: primaryNode },
-              { name: 'Time', value: new Date().toUTCString() },
-            ],
-            markdown: true,
-          },
-        ],
-        potentialAction: [
-          {
-            '@type': 'OpenURI',
-            name: 'View Monitoring Dashboard',
-            targets: [{ os: 'default', uri: 'https://grafana.yourdomain.com/d/db-cluster' }],
-          },
-        ],
+        timeout: 8000,
       },
     });
   }

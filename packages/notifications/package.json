@@ -1,6 +1,6 @@
 ﻿{
   "name": "@bts-soft/notifications",
-  "version": "2.2.0",
+  "version": "2.2.2",
   "author": {
     "name": "Omar Sabry",
     "url": "https://omarsabry.vercel.app/"
@@ -37,7 +37,7 @@
     "test:watch": "vitest src",
     "test:cov": "vitest run --coverage src",
     "test:e2e": "docker-compose -f docker-compose.e2e.yml up -d --wait --wait-timeout 60 && vitest run test/notification.e2e-spec.ts --passWithNoTests && docker-compose -f docker-compose.e2e.yml down",
-    "test:e2e:local": "cross-env REDIS_PORT=6379 vitest run test/notification.e2e-spec.ts --passWithNoTests"
+    "test:e2e:local": "node -e \"process.env.REDIS_PORT='6379'; const r=require('child_process').spawnSync('npx',['vitest','run','test/notification.e2e-spec.ts','--passWithNoTests'],{stdio:'inherit',shell:true}); process.exit(r.status??1)\""
   },
   "dependencies": {
     "@aws-sdk/client-ses": "^3.1159.0",
@@ -47,7 +47,7 @@
     "axios": "^1.21.0",
     "bullmq": ">=5.81.5",
     "class-transformer": ">=0.5.1",
-    "class-validator": ">=0.15.1",
+    "class-validator": ">=0.14.0",
     "dotenv": "^18.0.9",
     "firebase-admin": "^13.10.0",
     "handlebars": "^4.7.10",
@@ -62,7 +62,7 @@
     "web-push": "^3.6.7"
   },
   "peerDependencies": {
-    "@bts-soft/cache": ">=1.2.4",
+    "@bts-soft/cache": ">=1.2.5",
     "@nestjs/common": ">=11.0.0",
     "@nestjs/config": ">=4.0.0",
     "@nestjs/core": ">=11.0.0",
@@ -74,7 +74,7 @@
     }
   },
   "devDependencies": {
-    "@bts-soft/cache": ">=1.2.4",
+    "@bts-soft/cache": ">=1.2.5",
     "@nestjs/bullmq": "^12.0.0",
     "@nestjs/common": "^12.3.2",
     "@nestjs/config": "^12.0.1",

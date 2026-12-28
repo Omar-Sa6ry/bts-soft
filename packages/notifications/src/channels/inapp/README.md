@@ -1,23 +1,21 @@
 # In-App Notification Channel (Pusher)
 
-The In-App Channel delivers low-latency, real-time alerts and state updates directly to web and mobile client applications over WebSockets using Pusher Channels (`pusher`).
+The In-App Channel delivers real-time alerts to web and mobile clients over WebSockets using Pusher Channels (`pusher`).
 
 ---
 
 ## Architectural Mechanics
 
-- **Real-Time UI Updates**: Bypasses heavy polling cycles by pushing events directly into user browsers or mobile clients via persistent WebSocket connections.
-- **Channel Partitioning**:
-  - **User Private Channels**: Target messages directly to authenticated private channels (e.g. `private-user-12345`).
-  - **Broadcast Channels**: Broadcast system-wide announcements to public channels (e.g. `system-announcements`).
-- **Resilient Fallback**: Automatically creates and executes instances with connection timeouts and error handling to ensure transient WebSocket broker issues do not block other processing queues.
+- **Channel Targeting:** `PusherInAppProvider` triggers events directly on the Pusher channel named by `message.recipientId` (no `private-user-` prefix is added automatically — pass `private-user-${userId}` yourself if you use private channels).
+- **Default Event Name:** `'notification'` (overridable via `channelOptions.eventName` or `channelOptions.event`).
+- **Event Payload:** `{ title, body, context, timestamp, ...(channelOptions?.payload || {}) }`.
 
 ---
 
 ## Configuration Reference
 
 ```env
-IN_APP_PROVIDER=pusher
+IN_APP_PROVIDER=pusher          # Default: pusher
 PUSHER_APP_ID=123456
 PUSHER_KEY=xxxxxxxxxxxxxxxxxxxx
 PUSHER_SECRET=xxxxxxxxxxxxxxxxxxxx
@@ -30,9 +28,16 @@ PUSHER_CLUSTER=eu               # e.g. eu, us2, ap1
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `channelName` | `string` | Target Pusher channel name (defaults to `private-user-${recipientId}`). |
-| `eventName` | `string` | Event name listened to on the client side (defaults to `notification:new`). |
-| `data` | `Record<string, any>` | Custom structured JSON payload delivered with the event. |
+| `provider` | `string` | Override `IN_APP_PROVIDER` (default: `'pusher'`). |
+| `eventName` | `string` | Pusher event name listened to on the client (default: `'notification'`). Alias: `event`. |
+| `event` | `string` | Alias for `eventName`. |
+| `payload` | `Record<string, any>` | Extra structured properties merged into the event payload. |
+| `appId` | `string` | Per-message Pusher App ID override. |
+| `key` | `string` | Per-message Pusher Key override. |
+| `secret` | `string` | Per-message Pusher Secret override. |
+| `cluster` | `string` | Per-message Pusher Cluster override. |
+
+> **Tip:** Set `message.title` (not `message.subject`) for the notification title, and pass the exact Pusher channel name in `message.recipientId` (no `channelName` option is read).
 
 ---
 
@@ -40,22 +45,29 @@ PUSHER_CLUSTER=eu               # e.g. eu, us2, ap1
 
 ```typescript
 import { Injectable } from '@nestjs/common';
-import { NotificationService, ChannelType, NotificationCategory } from '@bts-soft/notifications';
+import {
+  NotificationService,
+  ChannelType,
+  NotificationCategory,
+} from '@bts-soft/notifications';
 
 @Injectable()
 export class CollaborationService {
   constructor(private readonly notificationService: NotificationService) {}
 
-  async notifyDocumentShared(recipientUserId: string, documentId: string, sharedByName: string) {
+  async notifyDocumentShared(
+    recipientUserId: string,
+    documentId: string,
+    sharedByName: string,
+  ) {
     await this.notificationService.send(ChannelType.IN_APP, {
-      recipientId: recipientUserId,
+      recipientId: `private-user-${recipientUserId}`,
       category: NotificationCategory.COMMUNITY,
-      subject: 'Document Shared',
+      title: 'Document Shared',
       body: `${sharedByName} shared a new document with you.`,
       channelOptions: {
-        channelName: `private-user-${recipientUserId}`,
         eventName: 'document:shared',
-        data: {
+        payload: {
           documentId,
           sharedBy: sharedByName,
           sharedAt: new Date().toISOString(),

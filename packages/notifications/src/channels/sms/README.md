@@ -1,24 +1,24 @@
 # SMS Notification Channel
 
-The SMS Channel provides enterprise text messaging with automatic regional normalization, alphanumeric sender identifiers, and automatic failover across global and local telecommunications gateways: Twilio SMS, Vonage (formerly Nexmo), and SMS Misr.
+The SMS Channel provides text messaging with E.164 phone number normalization (`libphonenumber-js`), alphanumeric sender IDs (on supported gateways), and automatic failover across Twilio SMS, Vonage (formerly Nexmo), and SMS Misr.
 
 ---
 
 ## Architecture & Gateway Failover
 
-When an SMS request is ingested:
-1. **Phone Number Normalization**: The recipient phone number is parsed and converted to canonical E.164 international format (`+<CountryCode><SubscriberNumber>`) using `libphonenumber-js`. If the number matches local Egyptian carrier prefixes (`010`, `011`, `012`, `015`), it is automatically normalized to `+201xxxxxxxxx`.
-2. **Provider Failover Sequence**:
-   - **Twilio SMS (Default / Global)**: Routes messages globally across carrier routes.
-   - **Vonage SMS (Secondary)**: Used automatically when Twilio returns HTTP 5xx or connection timeouts.
-   - **SMS Misr (Tertiary / Local Regional)**: Optimized for Egyptian and Middle Eastern carrier routing.
+1. **Phone Number Normalization:** `PhoneValidationService.normalizePhoneNumber()` parses and converts the recipient phone number to E.164 format (`+<CountryCode><SubscriberNumber>`) using `libphonenumber-js` (default country: `'EG'`).
+2. **Provider Failover Sequence:** Built as `[primaryProvider, ...candidates]` where `candidates = ['twilio', 'vonage', 'smsmisr']` (deduplicated). With default `SMS_PROVIDER=twilio`, the order is:
+   - **Twilio SMS (Default)**
+   - **Vonage SMS (Secondary)**
+   - **SMS Misr (Tertiary / Egypt & Regional)**
+3. Errors wrapped as `NotificationClientError` skip failover. Set `channelOptions.disableFallback: true` to force a single provider.
 
 ---
 
 ## Configuration Reference
 
 ```env
-# Primary Gateway Configuration
+# Primary Gateway Selection (default: twilio)
 SMS_PROVIDER=twilio             # twilio | vonage | smsmisr
 
 # Twilio SMS
@@ -35,18 +35,29 @@ VONAGE_SENDER=BTSNotify
 SMSMISR_USERNAME=client_account_user
 SMSMISR_PASSWORD=client_account_password
 SMSMISR_SENDER=BrandName
-SMSMISR_ENVIRONMENT=1           # 1 = Live / Production, 2 = Sandbox
+SMSMISR_ENVIRONMENT=1           # 1 = Live (default), 2 = Test / Sandbox
 ```
 
 ---
 
 ## Channel Options (`channelOptions`)
 
-| Property | Type | Description |
-| :--- | :--- | :--- |
-| `sender` | `string` | Custom Alphanumeric Sender ID or Twilio Virtual Phone Number. |
-| `language` | `string` | Language code for regional gateways (e.g. `1` for English, `2` for Arabic on SMS Misr). |
-| `provider` | `string` | Explicitly override default routing and force a specific provider (`twilio`, `vonage`, `smsmisr`). |
+| Property | Type | Supported By | Description |
+| :--- | :--- | :--- | :--- |
+| `provider` | `string` | All | Override `SMS_PROVIDER` (`'twilio'`, `'vonage'`, `'smsmisr'`). |
+| `disableFallback` | `boolean` | All | Disable automatic failover to secondary providers. |
+| `from` | `string` | Twilio, Vonage | Sender phone number / ID (`TwilioSmsProvider` reads `from`, **not** `sender`). |
+| `sender` | `string` | SMS Misr, Vonage | Alphanumeric sender ID (`SmsMisrProvider` reads `sender`; `VonageSmsProvider` reads `from` or `sender`). |
+| `language` | `number \| string` | SMS Misr | Coerced via `Number(language)`. When omitted, auto-detects Arabic (`2`) vs English (`1`). |
+| `accountSid` | `string` | Twilio | Per-message Twilio Account SID override. |
+| `authToken` | `string` | Twilio | Per-message Twilio Auth Token override. |
+| `apiKey` | `string` | Vonage | Per-message Vonage API key override. |
+| `apiSecret` | `string` | Vonage | Per-message Vonage API secret override. |
+| `username` | `string` | SMS Misr | Per-message SMS Misr username override. |
+| `password` | `string` | SMS Misr | Per-message SMS Misr password override. |
+| `environment` | `number` | SMS Misr | Per-message environment override (`1` = Live, `2` = Test). |
+
+> **Important:** Do not pass `sender` when routing through Twilio — `TwilioSmsProvider` reads `channelOptions.from` and spreads any remaining keys directly into `twilioClient.messages.create()`.
 
 ---
 
@@ -54,7 +65,12 @@ SMSMISR_ENVIRONMENT=1           # 1 = Live / Production, 2 = Sandbox
 
 ```typescript
 import { Injectable } from '@nestjs/common';
-import { NotificationService, ChannelType, NotificationCategory, NotificationPriority } from '@bts-soft/notifications';
+import {
+  NotificationService,
+  ChannelType,
+  NotificationCategory,
+  NotificationPriority,
+} from '@bts-soft/notifications';
 
 @Injectable()
 export class AuthService {
@@ -62,12 +78,13 @@ export class AuthService {
 
   async sendVerificationOtp(phoneNumber: string, otpCode: string) {
     await this.notificationService.send(ChannelType.SMS, {
-      recipientId: phoneNumber, // Can be local e.g. 01012345678 or E.164 +201012345678
+      recipientId: phoneNumber, // Local e.g. 01012345678 or E.164 +201012345678
       category: NotificationCategory.SECURITY,
-      priority: NotificationPriority.HIGH,
+      priority: NotificationPriority.CRITICAL,
       body: `Your verification code is ${otpCode}. Valid for 5 minutes. Do not share this code.`,
       channelOptions: {
-        sender: 'BTSAuth',
+        // Use `from` for Twilio (default) or `sender` for SMS Misr / Vonage
+        from: '+12025550199',
       },
     });
   }

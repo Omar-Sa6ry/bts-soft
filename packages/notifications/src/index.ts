@@ -5,9 +5,10 @@ export * from "./core/enums/NotificationStatus.enum";
 export * from "./core/enums/NotificationSkipReason.enum";
 export * from "./core/enums/NotificationCategory.enum";
 
-// Constants
+// Constants & Config
 export * from "./core/constants/injection-tokens.const";
 export * from "./core/constants/defaults.const";
+export * from "./core/config/notification.config";
 
 // Models
 export * from "./core/models/NotificationMessage.interface";
@@ -44,9 +45,10 @@ export * from "./core/observer/LoggingNotificationObserver";
 export * from "./core/observer/NotificationMetricsObserver";
 export * from "./core/observer/recipient-log-ref";
 
-// Durable dispatch and log retention
+// Durable dispatch, repositories and log retention
 export * from "./core/outbox/NotificationOutboxRepository.interface";
 export * from "./core/outbox/NotificationOutboxRelay";
+export * from "./core/repositories/InMemoryNotificationLog.repository";
 export * from "./core/retention/NotificationLogRetentionService";
 
 // Registry, factory & templates

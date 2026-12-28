@@ -1,14 +1,14 @@
 # WhatsApp Notification Channel
 
-The WhatsApp Channel delivers high-priority conversational messages and notifications using the Twilio Messaging API for WhatsApp.
+The WhatsApp Channel delivers high-priority conversational messages and media notifications using the Twilio Messaging API for WhatsApp. Dispatched logs record `provider: 'whatsapp_twilio'`.
 
 ---
 
 ## Architectural Workflow
 
-1. **Recipient Formatting**: WhatsApp messaging endpoints require recipients to be formatted with the `whatsapp:` URI prefix (e.g. `whatsapp:+201012345678`). The channel parses phone numbers via `libphonenumber-js` to E.164 and ensures the `whatsapp:` prefix is present before dispatch.
-2. **Sender Identification**: The sender identifier defaults to the configured `TWILIO_WHATSAPP_NUMBER`. If not prefixed with `whatsapp:`, the channel formats it automatically.
-3. **Rich Media Delivery**: In addition to standard text bodies, the channel supports attachments such as PDF invoices, images, and audio notes via public HTTPS URLs.
+1. **Recipient Formatting:** `PhoneValidationService.normalizePhoneNumber()` converts phone numbers to canonical E.164 format via `libphonenumber-js` (default country: `'EG'`) and ensures the `whatsapp:` URI prefix is present (e.g. `whatsapp:+201012345678`).
+2. **Sender Identification:** Defaults to `TWILIO_WHATSAPP_NUMBER` (auto-prefixed with `whatsapp:` if omitted), or `channelOptions.from`.
+3. **Rich Media Delivery:** Supports attachments (JPEG, PNG, PDF) via public HTTPS URLs using `mediaUrl` (passed through `...restOptions` to Twilio `messages.create()`).
 
 ---
 
@@ -29,8 +29,10 @@ TWILIO_WHATSAPP_NUMBER=+14155238886
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `from` | `string` | Custom approved WhatsApp Sender ID (overriding `TWILIO_WHATSAPP_NUMBER`). |
-| `mediaUrl` | `string \| string[]` | Public URL(s) pointing to media files (JPEG, PNG, PDF) to attach to the WhatsApp message. |
+| `from` | `string` | Custom approved WhatsApp sender number (overrides `TWILIO_WHATSAPP_NUMBER`). |
+| `accountSid` | `string` | Per-message Twilio Account SID override. |
+| `authToken` | `string` | Per-message Twilio Auth Token override. |
+| `mediaUrl` | `string \| string[]` | Public URL(s) pointing to media files (JPEG, PNG, PDF) to attach (forwarded to Twilio). |
 
 ---
 
@@ -38,13 +40,21 @@ TWILIO_WHATSAPP_NUMBER=+14155238886
 
 ```typescript
 import { Injectable } from '@nestjs/common';
-import { NotificationService, ChannelType, NotificationCategory } from '@bts-soft/notifications';
+import {
+  NotificationService,
+  ChannelType,
+  NotificationCategory,
+} from '@bts-soft/notifications';
 
 @Injectable()
 export class DeliveryService {
   constructor(private readonly notificationService: NotificationService) {}
 
-  async notifyDriverDispatched(customerPhone: string, trackingUrl: string, orderReceiptUrl: string) {
+  async notifyDriverDispatched(
+    customerPhone: string,
+    trackingUrl: string,
+    orderReceiptUrl: string,
+  ) {
     await this.notificationService.send(ChannelType.WHATSAPP, {
       recipientId: customerPhone,
       category: NotificationCategory.TRANSACTIONAL,

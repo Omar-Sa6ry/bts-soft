@@ -1,29 +1,43 @@
 # Generic HTTP Webhook Notification Channel
 
-The Generic Webhook Channel provides secure, reliable outbound HTTP and HTTPS webhook notifications to third-party customer endpoints, microservices, and external automation systems.
+The Generic Webhook Channel delivers outbound HTTP and HTTPS webhook notifications to third-party endpoints, microservices, and automation systems.
 
 ---
 
 ## Security & Anti-SSRF Defense
 
-Outbound webhooks present severe security risks if external users supply internal network targets. This channel implements defense-in-depth mitigations:
-
-1. **DNS Rebinding & TOCTOU Protection**: Implements `SafeAgentFactory` to intercept and validate resolved IP addresses at the DNS lookup phase immediately prior to TCP socket establishment.
-2. **IP Range Blacklisting**: Automatically blocks requests directed towards:
-   - Loopback interfaces (`127.0.0.0/8`, `::1`).
-   - RFC 1918 Private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`).
-   - Cloud instance metadata addresses (`169.254.169.254` on AWS, GCP, Azure, DigitalOcean).
-   - Carrier-Grade NAT (`100.64.0.0/10`) and broadcast ranges.
-3. **Cryptographic HMAC SHA-256 Signatures**: Outgoing request bodies are signed using SHA-256 HMAC and attached to the `X-Webhook-Signature` header (`sha256=<hex_digest>`), allowing receiving servers to verify authenticity and tamper resistance.
-4. **Distributed Tracing**: Automatically propagates OpenTelemetry W3C trace headers (`traceparent`, `tracestate`, `X-Correlation-Id`).
+1. **DNS Rebinding & TOCTOU Protection:** Validates the target URL (`message.recipientId`) with `SsrfValidator.validateUrl()` and executes requests through `SafeAgentFactory.createAgents()`, which checks resolved IP addresses immediately before opening TCP sockets.
+2. **Blocked IP Ranges:** Rejects `localhost`, loopback (`127.0.0.0/8`, `::1`, `::`), RFC 1918 private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local / cloud metadata (`169.254.0.0/16`, `fe80::/10`), IPv6 ULA (`fc00::/7`), CGNAT (`100.64.0.0/10`), and `0.0.0.0/8`.
+3. **HMAC SHA-256 Signatures:** When a signing secret is configured (`channelOptions.signingSecret` or `WEBHOOK_DEFAULT_SIGNING_SECRET`), signs the JSON request body and sets `X-Webhook-Signature: <hex_digest>` (raw lowercase hex digest, **without** a `sha256=` prefix).
+4. **Distributed Tracing:** Automatically propagates `traceparent`, `tracestate`, and `X-Correlation-Id`.
 
 ---
 
 ## Configuration Reference
 
 ```env
-# Default Signing Secret for HMAC calculation
+# Default Signing Secret for HMAC SHA-256 signature calculation
 WEBHOOK_DEFAULT_SIGNING_SECRET=whsec_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+---
+
+## Outgoing Payload Format
+
+`WebhookChannel` wraps every notification into a structured JSON envelope:
+
+```json
+{
+  "event": "notification.sent",
+  "timestamp": "2026-12-25T12:00:00.000Z",
+  "data": {
+    "recipientId": "https://partner.example.com/webhooks/payments",
+    "body": "Payment completed",
+    "title": "Payment Update",
+    "subject": null,
+    "context": { "orderId": "ord_123" }
+  }
+}
 ```
 
 ---
@@ -32,11 +46,15 @@ WEBHOOK_DEFAULT_SIGNING_SECRET=whsec_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `webhookUrl` | `string` | Target endpoint URL (defaults to `recipientId` if recipientId is a valid URL). |
-| `secret` | `string` | Per-tenant HMAC signing secret overriding `WEBHOOK_DEFAULT_SIGNING_SECRET`. |
-| `headers` | `Record<string, string>` | Custom HTTP headers sent to the destination server. |
-| `timeout` | `number` | Request timeout in milliseconds (default: `10000`). |
-| `allowLocalhost` | `boolean` | Allows internal/loopback dispatch for local dev environments (strictly false in production). |
+| `event` | `string` | Envelope `event` field (default: `'notification.sent'`). |
+| `signingSecret` | `string` | Per-tenant HMAC SHA-256 signing secret overriding `WEBHOOK_DEFAULT_SIGNING_SECRET`. |
+| `timeout` | `number` | Request timeout in milliseconds (default: `8000`). |
+| `allowLocalhost` | `boolean` | Allow loopback targets during local development/testing only. |
+
+> **Important:**
+> - Target URL must be passed in `message.recipientId` (`channelOptions.webhookUrl` is not read by `WebhookChannel`).
+> - Use `signingSecret` (not `secret`).
+> - Custom `channelOptions.headers` are not currently forwarded by `WebhookChannel`.
 
 ---
 
@@ -44,26 +62,31 @@ WEBHOOK_DEFAULT_SIGNING_SECRET=whsec_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 ```typescript
 import { Injectable } from '@nestjs/common';
-import { NotificationService, ChannelType, NotificationCategory } from '@bts-soft/notifications';
+import {
+  NotificationService,
+  ChannelType,
+  NotificationCategory,
+} from '@bts-soft/notifications';
 
 @Injectable()
 export class PartnerWebhookService {
   constructor(private readonly notificationService: NotificationService) {}
 
-  async dispatchPaymentEvent(partnerWebhookUrl: string, partnerSecret: string, transaction: any) {
+  async dispatchPaymentEvent(
+    partnerWebhookUrl: string,
+    partnerSecret: string,
+    transaction: Record<string, unknown>,
+  ) {
     await this.notificationService.send(ChannelType.WEBHOOK, {
       recipientId: partnerWebhookUrl,
       category: NotificationCategory.TRANSACTIONAL,
-      body: JSON.stringify({
-        event: 'payment.completed',
-        data: transaction,
-        timestamp: Date.now(),
-      }),
+      title: 'Payment Completed',
+      body: 'Payment transaction succeeded.',
+      context: transaction,
       channelOptions: {
-        secret: partnerSecret,
-        headers: {
-          'X-Event-Type': 'payment.completed',
-        },
+        event: 'payment.completed',
+        signingSecret: partnerSecret,
+        timeout: 8000,
       },
     });
   }

@@ -1,36 +1,37 @@
 # Discord Webhook Notification Channel
 
-The Discord Channel delivers structured notifications and rich embeds to Discord channels using the Discord Webhooks API.
+The Discord Channel delivers text notifications to Discord channels using the Discord Webhooks API.
 
 ---
 
 ## Architectural Protections & SSRF Defense
 
-Discord incoming webhooks accept arbitrary external destination URLs. To safeguard your internal network and avoid Server-Side Request Forgery (SSRF):
-- Every destination URL is validated using `SsrfValidator`.
-- HTTP and HTTPS sockets are created via `SafeAgentFactory`, which evaluates resolved DNS IP addresses at the socket connection phase to prevent DNS rebinding attacks against internal IP ranges (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.169.254`).
-- Distributed trace contexts (`traceparent`, `tracestate`, `X-Correlation-Id`) are automatically propagated across outbound webhook requests.
+- **Dynamic URL Validation:** When a dynamic webhook URL is passed (`channelOptions.webhookUrl` or a URL in `message.recipientId`), it is validated using `SsrfValidator.validateUrl()`.
+- **Safe HTTP Agent:** All outbound requests use `SafeAgentFactory.createAgents()`, which inspects resolved DNS IP addresses immediately before TCP socket creation to block loopback (`127.0.0.0/8`, `::1`), RFC 1918 private ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local / cloud metadata (`169.254.0.0/16`), CGNAT (`100.64.0.0/10`), and unspecified/broadcast ranges (`0.0.0.0/8`).
+- **Trace Propagation:** Propagates W3C distributed trace headers (`traceparent`, `tracestate`, `X-Correlation-Id`).
 
 ---
 
 ## Configuration Reference
 
 ```env
-# Default Fallback Discord Webhook URL
+# Default Discord Webhook URL
 DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/1234567890/ABCdefGhIJKlmNoPQRsTUVwxyZ
 ```
 
 ---
 
-## Channel Options (`channelOptions`)
+## Payload Behavior & Channel Options (`channelOptions`)
+
+The channel currently posts `{ content: message.body }` to the target webhook URL.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `webhookUrl` | `string` | Custom target Discord Webhook URL overriding default configuration. |
-| `username` | `string` | Override the bot username displayed in Discord. |
-| `avatarUrl` | `string` | Override the bot avatar image URL displayed in Discord. |
-| `embeds` | `Array<object>` | Array of Discord Embed objects (rich cards with titles, fields, colors, timestamps). |
-| `tts` | `boolean` | Text-to-speech announcement in the Discord channel. |
+| `webhookUrl` | `string` | Custom target Discord webhook URL overriding `DISCORD_WEBHOOK_URL` (validated by `SsrfValidator`). |
+| `timeout` | `number` | Request timeout in milliseconds (default: `8000`). |
+| `allowLocalhost` | `boolean` | Allow loopback targets during local development/testing only. |
+
+> **Note:** Rich embeds, `username`, `avatarUrl`, and `tts` are not currently forwarded by `DiscordChannel` — only `{ content: body }` is sent.
 
 ---
 
@@ -38,7 +39,11 @@ DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/1234567890/ABCdefGhIJKlmNoP
 
 ```typescript
 import { Injectable } from '@nestjs/common';
-import { NotificationService, ChannelType, NotificationCategory } from '@bts-soft/notifications';
+import {
+  NotificationService,
+  ChannelType,
+  NotificationCategory,
+} from '@bts-soft/notifications';
 
 @Injectable()
 export class DevOpsAlertService {
@@ -46,24 +51,11 @@ export class DevOpsAlertService {
 
   async alertCriticalFailure(serviceName: string, errorMessage: string) {
     await this.notificationService.send(ChannelType.DISCORD, {
-      recipientId: 'ops-alerts-channel', // Or a custom Discord webhook URL
+      recipientId: 'ops-alerts-channel', // Or pass a custom Discord webhook URL
       category: NotificationCategory.SYSTEM,
-      body: `Alert: High error rates detected in ${serviceName}`,
+      body: `**Critical Incident in ${serviceName}**\n${errorMessage}`,
       channelOptions: {
-        username: 'BTS Reliability Sentinel',
-        avatarUrl: 'https://cdn.yourdomain.com/icons/alert-bot.png',
-        embeds: [
-          {
-            title: 'Critical Incident Detected',
-            description: errorMessage,
-            color: 0xff0000, // Red hex integer
-            fields: [
-              { name: 'Service', value: serviceName, inline: true },
-              { name: 'Environment', value: 'Production', inline: true },
-            ],
-            timestamp: new Date().toISOString(),
-          },
-        ],
+        timeout: 8000,
       },
     });
   }

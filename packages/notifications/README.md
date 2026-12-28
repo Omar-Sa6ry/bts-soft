@@ -7,10 +7,24 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](https://opensource.org/licenses/MIT)
 
-**Author:** Omar Sabry — Backend Software Engineer  
-**Connect:** [Portfolio](https://omarsabry.vercel.app/) | [npm | Profile](https://www.npmjs.com/~omarsabry) | [GitHub](https://github.com/Omar-Sa6ry) | [Omar Sabry | LinkedIn](https://www.linkedin.com/in/engomarsabry/)
+An enterprise-grade, asynchronous multi-channel notification engine for NestJS powered by **BullMQ** and **Redis**. Orchestrates delivery across **13 communication channels** with provider failover, user preference filtering, timezone-aware quiet hours, bounded duplicate suppression, distributed circuit breakers, dead-letter queue (DLQ) replay, transactional outbox relay, delivery receipts (DLR), SSRF defense, W3C tracing, and Handlebars + `nestjs-i18n` templates.
 
-An enterprise-grade, distributed multi-channel notification engine for NestJS applications. Built adhering to high-throughput, fault-tolerant distributed system architectures, this package orchestrates delivery across 13 distinct communication channels, multi-tier provider fallbacks, category-based user preference filtering, timezone-aware quiet hours scheduling, cryptographic idempotency deduplication, distributed circuit breakers, dead-letter queue management, and delivery receipts (DLR) processing.
+---
+
+## Table of Contents
+
+- [Architectural Overview](#architectural-overview)
+- [Supported Channels and Providers (All 13)](#supported-channels-and-providers-all-13)
+- [Installation and Dependencies](#installation-and-dependencies)
+- [Quick Start and Module Registration](#quick-start-and-module-registration)
+- [Configuration Reference](#configuration-reference)
+- [Public API, Enums, Tokens, and Defaults](#public-api-enums-tokens-and-defaults)
+- [Core Operational Features](#core-operational-features)
+- [Detailed Channel Documentation](#detailed-channel-documentation)
+- [Testing and Building](#testing-and-building)
+- [Repository and Links](#repository-and-links)
+- [License](#license)
+- [Author and Contact](#author-and-contact)
 
 ---
 
@@ -20,102 +34,131 @@ An enterprise-grade, distributed multi-channel notification engine for NestJS ap
   <img src="https://raw.githubusercontent.com/Omar-Sa6ry/bts-soft/main/packages/notifications/assets/notifications-architecture.gif" alt="@bts-soft/notifications Architecture" width="100%" />
 </p>
 
-The notification subsystem is split into two asynchronous execution stages:
+The engine splits execution into two stages:
 
-1. **Synchronous Ingestion & Pre-flight Validation Pipeline**: Enforces request freshness, deduplication checks, user preference filtering, distributed rate limits, and scheduling delay calculations before publishing jobs to Redis-backed queues.
-2. **Asynchronous Worker Execution & Resilient Dispatch Pipeline**: Consumes channel-partitioned BullMQ queues, compiles localized templates, manages external HTTP/SDK connections using SSRF-safe connection agents, trips circuit breakers during downstream outages, and delegates to secondary fallback providers upon transient failure.
-
-```
+```text
 Client Application
        |
        v
-+--------------------------------------------------------------------------+
-|                        PRE-FLIGHT PIPELINE                               |
-|                                                                          |
-|  1. TTL Expiration Check -> Drop if message.expiresAt has elapsed        |
-|  2. Idempotency Key -> Atomic Redis reservation (Deduplication Store)    |
-|  3. Category Filtering -> Opt-out check (TRANSACTIONAL/SECURITY bypass)   |
-|  4. Sliding Window Rate Limiting -> Recipient / channel burst prevention |
-|  5. Quiet Hours & Scheduling -> Calculate delay from recipient timezone  |
-|  6. Durable State Audit -> Persist PENDING / QUEUED state in Repository  |
-+--------------------------------------------------------------------------+
++----------------------------------------------------------------------------+
+|                         PRE-FLIGHT PIPELINE                                |
+|                                                                            |
+|  1. Expiration Check       -> Skip if message.expiresAt has elapsed        |
+|  2. Deduplication Store    -> Redis atomic reservation (idempotencyKey)    |
+|  3. User Preferences       -> Opt-out check (TRANSACTIONAL/SECURITY bypass)|
+|  4. Rate Limiter           -> Per-recipient / per-channel quota guard      |
+|  5. Scheduling / Quiet Hrs -> scheduledAt or quietHours delay (HIGH/CRIT   |
+|                               priority bypasses quiet hours)               |
+|  6. Audit Log              -> Persist PENDING / QUEUED via repository      |
++----------------------------------------------------------------------------+
        |
-       v  (BullMQ Channel-Partitioned Queue)
-+--------------------------------------------------------------------------+
-|                     WORKER DISPATCH PIPELINE                             |
-|                                                                          |
-|  1. Worker Activation -> Update DB state to PROCESSING                   |
-|  2. Queue Backlog Expiry Check -> Drop stale jobs if queued too long     |
-|  3. Template Compilation -> Handlebars string/file with i18n & helpers   |
-|  4. Circuit Breaker Check -> Fast-fail or redirect if provider is OPEN   |
-|  5. Safe Dispatch Agent -> DNS resolution validation against SSRF        |
-|  6. Execution -> Primary Provider (e.g. AWS SES / Twilio)                |
-|       |--> On 4xx / Client Error: Unrecoverable fail, mark FAILED        |
-|       |--> On 5xx / Network Error: Failover to Fallback Provider         |
-|  7. Observability -> Dispatch metrics, delivery logs, outbox clearance   |
-+--------------------------------------------------------------------------+
+       v  BullMQ Queues: `send-notification` & `send-notification-{channel}`
++----------------------------------------------------------------------------+
+|                       WORKER DISPATCH PIPELINE                             |
+|                                                                            |
+|  1. Worker Activation      -> Update status to PROCESSING                  |
+|  2. Backlog Expiry Guard   -> Discard jobs past expiresAt as EXPIRED       |
+|  3. Template Compilation   -> Handlebars (LruCache, cap 500) + i18n        |
+|  4. Circuit Breaker        -> RedisCircuitBreakerStore (CLOSED/OPEN/HALF)  |
+|  5. SSRF-Safe Agent        -> SsrfValidator + SafeAgentFactory             |
+|  6. Channel Dispatch       -> Primary provider (+ fallback chain on 5xx)   |
+|       |-- NotificationClientError -> Fail immediately (skip fallback)      |
+|       |-- Retryable error         -> Backoff retry -> DeadLetterQueue      |
+|  7. Observability          -> LoggingNotificationObserver + Metrics        |
++----------------------------------------------------------------------------+
 ```
 
 ---
 
-## Supported Channels & Providers
+## Supported Channels and Providers (All 13)
 
-| Channel                | Core Providers / Integrations                 | Primary Capabilities                                                             |
-| :--------------------- | :-------------------------------------------- | :------------------------------------------------------------------------------- |
-| **Email**              | AWS SES, Twilio SendGrid, Nodemailer (SMTP)   | Multi-provider failover, HTML/text multipart, attachments, custom headers.       |
-| **SMS**                | Twilio SMS, Vonage (Nexmo), SMS Misr          | E.164 normalization, regional fallback chains, alpha sender IDs.                 |
-| **Push**               | Firebase Cloud Messaging (FCM)                | Topic broadcasting, token unicast, Android/APNs payload configuration.           |
-| **Web Push**           | Native Web Push (VAPID / RFC 8291)            | Direct browser push notifications with encrypted payloads.                       |
-| **OneSignal**          | OneSignal REST API                            | Unified mobile and web push with external user ID targeting.                     |
-| **WhatsApp**           | Twilio Messaging API                          | Sandbox and production WhatsApp messaging, media URL attachments.                |
-| **Telegram**           | Telegram Bot API                              | Direct user messaging, Markdown/HTML formatting, bi-directional webhook linking. |
-| **Discord**            | Discord Webhooks API                          | Rich embed formatting, custom bot avatars, username overrides.                   |
-| **Slack**              | Slack Webhooks & Web API (`chat.postMessage`) | Block Kit layouts, channel selection, token and webhook dispatch.                |
-| **Microsoft Teams**    | Office 365 / Power Automate Incoming Webhooks | Adaptive Cards and legacy MessageCard payloads.                                  |
-| **Facebook Messenger** | Meta Graph Send API                           | Page scoped IDs (PSID), messaging tags, action buttons.                          |
-| **In-App**             | Pusher Channels                               | Real-time WebSocket broadcasting to private and presence channels.               |
-| **Webhook**            | Generic HTTP / HTTPS Webhooks                 | HMAC SHA-256 payload signing, SSRF validation, configurable timeouts.            |
+Each channel has a dedicated BullMQ queue (`send-notification-${ChannelType.X}`) processed by its specialized worker in `notification.processors.ts`, plus the primary `send-notification` queue (`NOTIFICATION_QUEUE_NAME`) handled by `NotificationProcessor`:
+
+| # | `ChannelType` Enum Value | Channel Class | Processor Class | Built-in Providers / Actual Behavior |
+| :---: | :--- | :--- | :--- | :--- |
+| 1 | `EMAIL` (`"email"`) | `EmailChannel` | `EmailProcessor` | `NodemailerMailProvider` *(default)*, `SesMailProvider`, `TwilioMailProvider` *(SendGrid v3 REST API, logs `provider: "sendgrid"`)* with failover. |
+| 2 | `SMS` (`"sms"`) | `SmsChannel` | `SmsProcessor` | `TwilioSmsProvider` *(default)*, `VonageSmsProvider`, `SmsMisrProvider` with E.164 normalization & failover. |
+| 3 | `FIREBASE_FCM` (`"firebase_fcm"`) | `FirebaseChannel` | `FirebaseFcmProcessor` | `firebase-admin` token unicast (`recipientId` required; spreads `channelOptions`). |
+| 4 | `WEB_PUSH` (`"web_push"`) | `WebPushChannel` | `WebPushProcessor` | Native Web Push (`web-push`, VAPID / RFC 8291 & 8292). |
+| 5 | `ONESIGNAL` (`"onesignal"`) | `OneSignalChannel` | `OneSignalProcessor` | `@onesignal/node-onesignal` (`include_aliases`, `included_segments`, `include_subscription_ids`). |
+| 6 | `WHATSAPP` (`"whatsapp"`) | `WhatsAppChannel` | `WhatsAppProcessor` | Twilio WhatsApp API (logs `provider: "whatsapp_twilio"`). |
+| 7 | `TELEGRAM` (`"telegram"`) | `TelegramChannel` | `TelegramProcessor` | `node-telegram-bot-api` + `TelegramModule`, `TelegramService`, `TelegramController` (`GET`/`POST /telegram/webhook`). |
+| 8 | `DISCORD` (`"discord"`) | `DiscordChannel` | `DiscordProcessor` | Discord Webhooks (currently posts `{ content: body }`; SSRF-protected). |
+| 9 | `SLACK` (`"slack"`) | `SlackChannel` | `SlackProcessor` | Slack Web API (`chat.postMessage`) & Incoming Webhooks (`text` + `blocks`; SSRF-protected in webhook mode). |
+| 10 | `TEAMS` (`"teams"`) | `TeamsChannel` | `TeamsProcessor` | Teams Incoming Webhooks (currently posts `{ text: body }`; SSRF-protected). |
+| 11 | `MESSENGER` (`"facebook_messenger"`) | `FacebookMessengerChannel` | `FacebookMessengerProcessor` | Meta Graph Send API (`recipientId` = PSID; default `FB_GRAPH_API_VERSION = v18.0`). |
+| 12 | `IN_APP` (`"in_app"`) | `InAppChannel` | `InAppProcessor` | `PusherInAppProvider` (`recipientId` = exact Pusher channel name, default event `"notification"`). |
+| 13 | `WEBHOOK` (`"webhook"`) | `WebhookChannel` | `WebhookProcessor` | Outbound HTTP/HTTPS JSON envelope with HMAC SHA-256 `X-Webhook-Signature` (raw hex) & SSRF defense. |
 
 ---
 
-## Installation
-
-Ensure peer dependencies (`@nestjs/common`, `@nestjs/core`, `@nestjs/bullmq`, `bullmq`, and optionally `@bts-soft/cache`) are available in your project workspace:
+## Installation and Dependencies
 
 ```bash
-npm install @bts-soft/notifications
+# npm
+npm install @bts-soft/notifications @bts-soft/cache @nestjs/common @nestjs/core @nestjs/config --legacy-peer-deps
+
+# pnpm
+pnpm add @bts-soft/notifications @bts-soft/cache @nestjs/common @nestjs/core @nestjs/config
 ```
+
+> **Note:** Pass `--legacy-peer-deps` with `npm` due to transitive `@nestjs/axios` / `@nestjs/bullmq` / `bullmq` peer-dependency ranges across NestJS 11 & 12 projects.
+
+### Runtime Engines
+
+| Engine | Minimum Version |
+| :--- | :--- |
+| Node.js | `>= 20.17.0` |
+| npm | `>= 10.0.0` |
+
+### Peer Dependencies (Install in Host App)
+
+| Package | Version | Required |
+| :--- | :--- | :--- |
+| `@bts-soft/cache` | `>= 1.2.5` | **Yes** |
+| `@nestjs/common` | `>= 11.0.0` | **Yes** |
+| `@nestjs/core` | `>= 11.0.0` | **Yes** |
+| `@nestjs/config` | `>= 4.0.0` | **Yes** |
+| `@nestjs/graphql` | `>= 13.0.0` | Optional |
+
+*(Note: `@nestjs/bullmq >=11.0.5` and `bullmq >=5.81.5` are direct `dependencies`, bundled automatically — you only need to register `BullModule.forRoot(...)` in your host app.)*
 
 ---
 
-## Quick Start & Module Registration
+## Quick Start and Module Registration
 
-Import `NotificationModule` into your root module. You can register custom infrastructure adapters such as durable notification repositories, deduplication stores, or outbox storage using `NotificationModule.register()`:
+`NotificationModule` is `@Global()`. Call `NotificationModule.register(options?)` (`Pick<DynamicModule, 'imports' | 'providers' | 'exports'>`) to override repositories, observers, rate limiters, deduplication stores, or retry policies:
 
 ```typescript
-import { Module } from "@nestjs/common";
-import { ConfigModule } from "@nestjs/config";
-import { BullModule } from "@nestjs/bullmq";
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { BullModule } from '@nestjs/bullmq';
 import {
   NotificationModule,
-  InMemoryNotificationLogRepository,
   NOTIFICATION_LOG_REPOSITORY,
-} from "@bts-soft/notifications";
+  NOTIFICATION_OUTBOX_REPOSITORY,
+} from '@bts-soft/notifications';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     BullModule.forRoot({
       connection: {
-        host: process.env.REDIS_HOST || "127.0.0.1",
+        host: process.env.REDIS_HOST || '127.0.0.1',
         port: Number(process.env.REDIS_PORT) || 6379,
       },
     }),
     NotificationModule.register({
       providers: [
+        // Implement abstract INotificationLogRepository (e.g. TypeORM / Prisma)
         {
           provide: NOTIFICATION_LOG_REPOSITORY,
-          useClass: InMemoryNotificationLogRepository, // Replace with your TypeORM/Prisma repository
+          useClass: YourNotificationLogRepository,
+        },
+        // Optional durable transactional outbox repository
+        {
+          provide: NOTIFICATION_OUTBOX_REPOSITORY,
+          useClass: YourNotificationOutboxRepository,
         },
       ],
       exports: [NOTIFICATION_LOG_REPOSITORY],
@@ -125,30 +168,29 @@ import {
 export class AppModule {}
 ```
 
+*(Note: `InMemoryNotificationLogRepository` and `NotificationConfigService` are both exported from `@bts-soft/notifications`.)*
+
 ---
 
 ## Configuration Reference
 
-The module reads configuration variables via `NotificationConfigService` using `@nestjs/config`.
+`NotificationConfigService` reads the following 43 environment variables via `@nestjs/config` (plus 3 inline Firebase vars read directly from `process.env`):
 
 ```env
-# General & Queues
-REDIS_HOST=127.0.0.1
-REDIS_PORT=6379
-
-# Email Channels
-EMAIL_PROVIDER=ses              # ses | sendgrid | nodemailer
-EMAIL_USER=apikey
-EMAIL_PASS=smtp_password
-EMAIL_HOST=smtp.sendgrid.net
+# Email (default EMAIL_PROVIDER = nodemailer; EMAIL_SENDER falls back to EMAIL_USER)
+EMAIL_PROVIDER=nodemailer       # nodemailer | ses | sendgrid | twilio
+EMAIL_HOST=smtp.example.com
 EMAIL_PORT=587
+EMAIL_SERVICE=                  # Optional: gmail | hotmail | etc. (Nodemailer)
+EMAIL_USER=smtp_user
+EMAIL_PASS=smtp_password
 EMAIL_SENDER=noreply@example.com
-SENDGRID_API_KEY=SG.xxxxxxxx
+SENDGRID_API_KEY=SG.xxxxxxxx    # SendGrid v3 REST API
 AWS_SES_ACCESS_KEY_ID=AKIAxxxxxxxx
 AWS_SES_SECRET_ACCESS_KEY=xxxxxxxx
 AWS_SES_REGION=us-east-1
 
-# SMS Channels
+# SMS (default SMS_PROVIDER = twilio)
 SMS_PROVIDER=twilio             # twilio | vonage | smsmisr
 TWILIO_ACCOUNT_SID=ACxxxxxxxx
 TWILIO_AUTH_TOKEN=xxxxxxxx
@@ -159,18 +201,25 @@ VONAGE_SENDER=BTSNotify
 SMSMISR_USERNAME=client_user
 SMSMISR_PASSWORD=client_pass
 SMSMISR_SENDER=Company
-SMSMISR_ENVIRONMENT=1           # 1 = Live, 2 = Test
+SMSMISR_ENVIRONMENT=1           # 1 = Live (default), 2 = Test
 
-# Push Notifications
+# WhatsApp
+TWILIO_WHATSAPP_NUMBER=+14155238886
+
+# Firebase FCM (Option 1: JSON file path, Option 2: all 3 inline process.env vars)
 FIREBASE_SERVICE_ACCOUNT_PATH=/secrets/firebase-service-account.json
+PROJECT_ID=                     # Inline Firebase project ID
+CLIENT_EMAIL=                   # Inline Firebase client email
+PRIVATE_KEY=                    # Inline Firebase private key
+
+# OneSignal & Web Push
 ONESIGNAL_APP_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 ONESIGNAL_REST_API_KEY=xxxxxxxx
 WEB_PUSH_PUBLIC_KEY=Bxxxxxxxx...
 WEB_PUSH_PRIVATE_KEY=xxxxxxxx...
 WEB_PUSH_SUBJECT=mailto:admin@example.com
 
-# Chat, Bots & Webhooks
-TWILIO_WHATSAPP_NUMBER=+14155238886
+# Chat & Bots
 TELEGRAM_BOT_TOKEN=123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ
 DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
 TEAMS_WEBHOOK_URL=https://outlook.office.com/webhook/...
@@ -178,10 +227,10 @@ SLACK_WEBHOOK_URL=https://hooks.slack.com/services/...
 SLACK_BOT_TOKEN=xoxb-xxxxxxxx
 SLACK_DEFAULT_CHANNEL=#general
 FB_PAGE_ACCESS_TOKEN=EAAxxxxxxxx
-FB_GRAPH_API_VERSION=v19.0
-WEBHOOK_DEFAULT_SIGNING_SECRET=whsec_xxxxxxxx
+FB_GRAPH_API_VERSION=v18.0      # Default: v18.0
 
-# In-App Real-time
+# Webhook & In-App (default IN_APP_PROVIDER = pusher)
+WEBHOOK_DEFAULT_SIGNING_SECRET=whsec_xxxxxxxx
 IN_APP_PROVIDER=pusher
 PUSHER_APP_ID=123456
 PUSHER_KEY=xxxxxxxx
@@ -189,120 +238,109 @@ PUSHER_SECRET=xxxxxxxx
 PUSHER_CLUSTER=eu
 ```
 
+*(Redis host/port for BullMQ is configured in your host `BullModule.forRoot({ connection: { host, port } })`. Note: `REDIS_HOST`/`REDIS_PORT` are not read by `NotificationConfigService`, and `NOTIFICATION_RATE_LIMIT_WINDOW_MS`/`NOTIFICATION_RATE_LIMIT_MAX` are not read at runtime — configure rate limits via `NOTIFICATION_RATE_LIMITER_CONFIG`.)*
+
+---
+
+## Public API, Enums, Tokens, and Defaults
+
+### Enums
+
+| Enum | Exact Values |
+| :--- | :--- |
+| **`ChannelType`** (13) | `FIREBASE_FCM` (`"firebase_fcm"`), `MESSENGER` (`"facebook_messenger"`), `WHATSAPP` (`"whatsapp"`), `TELEGRAM` (`"telegram"`), `DISCORD` (`"discord"`), `TEAMS` (`"teams"`), `EMAIL` (`"email"`), `SMS` (`"sms"`), `SLACK` (`"slack"`), `WEBHOOK` (`"webhook"`), `ONESIGNAL` (`"onesignal"`), `WEB_PUSH` (`"web_push"`), `IN_APP` (`"in_app"`) |
+| **`NotificationPriority`** | `CRITICAL = 1`, `HIGH = 2`, `NORMAL = 5`, `LOW = 10` |
+| **`NotificationCategory`** | `TRANSACTIONAL` (`"transactional"`), `SECURITY` (`"security"`), `MARKETING` (`"marketing"`), `SYSTEM` (`"system"`), `COMMUNITY` (`"community"`) |
+| **`NotificationStatus`** | `PENDING`, `QUEUED`, `PROCESSING`, `SENT`, `FAILED`, `RETRYING`, `EXPIRED`, `SKIPPED`, `DELIVERED`, `BOUNCED`, `OPENED` |
+| **`NotificationSkipReason`** | `RATE_LIMITED`, `OPTED_OUT`, `DUPLICATE`, `EXPIRED` |
+| **`CircuitState`** | `CLOSED`, `OPEN`, `HALF_OPEN` |
+
+### DI Injection Tokens (`Symbol`) & Defaults
+
+- **Symbols:** `NOTIFICATION_LOG_REPOSITORY`, `NOTIFICATION_OUTBOX_REPOSITORY`, `NOTIFICATION_RATE_LIMITER`, `NOTIFICATION_RATE_LIMITER_CONFIG`, `NOTIFICATION_DEDUP_STORE`, `USER_PREFERENCE_REPOSITORY`, `NOTIFICATION_OBSERVERS`, `NOTIFICATION_RETRY_CONFIG`
+- **String Token (TemplateService):** `'TEMPLATE_CACHE_CAPACITY'` (default `500`)
+- **`DEFAULT_RETRY_CONFIG`:** Default `{ attempts: 3, delay: 5000, backoffType: 'exponential', removeOnComplete: true, removeOnFail: false }`. Per-channel overrides: `EMAIL` (`5`, `10000`, `exponential`), `FIREBASE_FCM` (`5`, `3000`, `exponential`), `SMS` (`3`, `5000`, `fixed`), `WHATSAPP` (`3`, `5000`, `fixed`).
+- **`DEFAULT_RATE_LIMITER_CONFIG`:** `{ windowMs: 60_000, maxRequests: 10 }`
+- **`DEFAULT_DEDUP_TTL_MS`:** `86_400_000` (24 hours)
+- **`DEFAULT_BULK_CONCURRENCY`:** `10`
+- **`DEFAULT_NOTIFICATION_OUTBOX_MAX_ATTEMPTS`:** `8`
+
+### `NotificationService` Methods
+
+- `send(channel, message): Promise<void>`
+- `sendWithResult(channel, message, options?: NotificationSendOptions): Promise<NotificationSendResult>`
+- `sendBulk(requests, options?: NotificationBulkOptions): Promise<NotificationBulkResult[]>`
+- `sendBatchFast(requests): Promise<NotificationBulkResult[]>`
+- `listFailedJobs(channel, start = 0, end = 49): Promise<FailedNotificationJob[]>`
+- `requeueFailedJob(channel, failedJobId): Promise<NotificationSendResult>`
+
+### `NotificationMessage` Contract
+
+- Core: `recipientId`, `body`, `title?`, `subject?`
+- Email extras: `cc?`, `bcc?`, `replyTo?`, `attachments?` (`filename`, `content?`, `path?`, `contentType?`, `encoding?`, `disposition?`, `cid?`)
+- Tracing: `traceparent?`, `tracestate?`, `correlationId?`
+- Control & scheduling: `category?`, `priority?`, `idempotencyKey?`, `expiresAt?`, `scheduledAt?`, `quietHours?` (`start`, `end`, `timezone?`)
+- Templating & channel-specific: `context?`, `lang?`, `channelOptions?`
+
+### Additional Exported Services, Models & Errors
+
+- **Errors:** `NotificationError`, `NotificationClientError`, `NotificationProviderError`, `NotificationExpiredError`, `NotificationDuplicateError`
+- **Templates & Cache:** `TemplateService` (`render`, `renderFile`, `registerPartial`, `registerHelper`; built-in helpers: `formatDate`, `uppercase`, `lowercase`, `formatCurrency`, `ifEqual`), `LruCache` (`get`, `set`, `has`, `size`, `clear`; default capacity `500`), `II18nService`
+- **Resilience:** `CircuitBreakerService` (`execute`, `recordSuccess`, `recordFailure`, `getStatus`, `isOpen`, `reset`; defaults: `failureThreshold=5`, `recoveryTimeoutMs=30000`, `halfOpenSuccessThreshold=2`), `RedisCircuitBreakerStore` (prefix `notif:cb:`, default TTL `120000` ms), `DeadLetterQueueService` (`listFailedJobs`, `getJobDiagnostics`, `replayJob`, `replayAll`, `purge`, `getStats`)
+- **Outbox & Retention:** `NotificationOutboxRelay`, `INotificationOutboxRepository`, `NotificationLogRetentionService` (`pruneBefore(cutoff)`)
+- **Deduplication, Preferences & Rate Limit:** `RedisDeduplicationStore`, `IDeduplicationStore`, `RedisUserPreferenceRepository`, `IUserPreferenceRepository`, `RedisRateLimiter`, `IRateLimiter`, `RateLimiterConfig`
+- **Registry, Validation & Observers:** `ChannelRegistry`, `NotificationChannelFactory`, `PhoneValidationService` (`normalizePhoneNumber(phone, defaultCountry = 'EG')`), `INotificationObserver`, `LoggingNotificationObserver`, `NotificationMetricsObserver` (`snapshot()`, `reset()`), `recipientLogRef`
+- **Security:** `SsrfValidator` (`validateUrl`, `assertPublicIp`), `SafeAgentFactory` (`createAgents`; defaults: `keepAlive: false`, `timeout: 10000`)
+- **Telegram Module:** `TelegramModule`, `TelegramService`, `TelegramController`, `TelegramWebhookDto`, `TelegramMessageDto`, `TelegramChatDto`, `ITelegramUserRepository`, `TELEGRAM_USER_REPOSITORY`
+
 ---
 
 ## Core Operational Features
 
 ### 1. Multi-Tier Provider Failover
 
-When dispatching critical messages, providers are evaluated hierarchically. If the primary provider fails due to a network interruption or downstream HTTP 5xx error, the channel automatically invokes fallback providers without requeuing or losing job state. If the error is a 4xx validation or client error (such as an invalid recipient format), failover is skipped and the job fails immediately to avoid duplicate errors.
+Failover chains are built as `[primaryProvider, ...candidates]` (deduplicated):
+- **Email:** `candidates = ['ses', 'twilio', 'nodemailer']`. With the default `EMAIL_PROVIDER=nodemailer`, order is **`nodemailer -> ses -> twilio`**. With `EMAIL_PROVIDER=ses`, order is `ses -> twilio -> nodemailer`.
+- **SMS:** `candidates = ['twilio', 'vonage', 'smsmisr']`. Default order is `twilio -> vonage -> smsmisr`.
 
-- **Email Failover Order**: AWS SES -> Twilio SendGrid -> Nodemailer (SMTP).
-- **SMS Failover Order**: Twilio SMS -> Vonage SMS -> SMS Misr.
+Failover is skipped whenever an error is an instance of `NotificationClientError` (e.g. invalid recipient; SES `ThrottlingException` is excluded so failover still runs). Pass `channelOptions.disableFallback: true` to force a single provider.
 
-### 2. Category Preferences & Legal Opt-Out Scoping
+### 2. Category Preferences & Opt-Out Scoping
 
-Every notification is marked with a `NotificationCategory`:
-
-- `TRANSACTIONAL`: Critical invoices, verification codes, OTPs, order updates.
-- `SECURITY`: Password reset requests, login alerts, two-factor authentication.
-- `SYSTEM`: Maintenance windows, service terms updates.
-- `MARKETING`: Promotional campaigns, newsletters, discount offers.
-- `COMMUNITY`: Chat mentions, forum replies, social activity.
-
-Under compliance frameworks (such as GDPR and CAN-SPAM), recipients may opt out of `MARKETING`, `SYSTEM`, or `COMMUNITY` categories. In contrast, `TRANSACTIONAL` and `SECURITY` messages are enforced by architecture and cannot be suppressed by user opt-out flags.
-
-```typescript
-await notificationService.send(ChannelType.EMAIL, {
-  recipientId: "user@example.com",
-  category: NotificationCategory.TRANSACTIONAL, // Bypasses opt-out checks
-  subject: "Order Confirmation",
-  body: "Your order #10892 has been confirmed.",
-});
-```
+Recipients may opt out of `MARKETING`, `SYSTEM`, and `COMMUNITY` categories. `TRANSACTIONAL` and `SECURITY` categories **always bypass opt-out checks** inside `RedisUserPreferenceRepository`.
 
 ### 3. Quiet Hours & Scheduling
 
-Notifications marked as non-urgent can be held during quiet hours defined in the recipient's preference record:
+`calculateDelay()` evaluates `message.scheduledAt` first, then recipient `quietHours` (timezone-aware via IANA `timezone`, e.g. `Africa/Cairo`). Quiet hours are bypassed when `message.priority` is **`NotificationPriority.HIGH` or `NotificationPriority.CRITICAL`** *(note: `calculateDelay()` checks priority only, not `message.category`)*.
 
-- Takes into account the recipient's local `timezone` (e.g. `Africa/Cairo`, `America/New_York`).
-- Evaluates start and end windows (e.g., `22:00` to `08:00`).
-- Calculates the exact delay in milliseconds and defers queue processing using BullMQ job delays.
-- Critical categories (`TRANSACTIONAL`, `SECURITY`) or messages with `priority: NotificationPriority.HIGH` automatically bypass quiet hours.
+### 4. Bounded Duplicate Suppression (Idempotency)
 
-### 4. Idempotency & Exactly-Once Delivery
+When `idempotencyKey` is set, `NotificationService` computes `sha256(JSON.stringify([channel, recipientId, idempotencyKey]))` and atomically reserves `notif:dedup:{hash}` in Redis for the configured TTL (`DEFAULT_DEDUP_TTL_MS = 24h`). Duplicate requests are marked `SKIPPED` with reason `DUPLICATE` (returning a newly generated `jobId`). **Note:** This provides bounded duplicate-request suppression, not guaranteed end-to-end exactly-once delivery by external providers.
 
-Duplicate dispatch attempts caused by network retries or distributed races are prevented using atomic distributed deduplication.
-When an `idempotencyKey` is provided:
+### 5. SSRF Defense
 
-- The store atomically checks and sets the key in Redis with a configurable TTL.
-- Recipient identifiers are hashed before storage to maintain privacy.
-- If a duplicate key is presented, the job is marked as `SKIPPED` with reason `DUPLICATE`, and the existing job ID is returned without duplicate dispatch.
-
-### 5. SSRF Defense & Secure HTTP Dispatch
-
-For channels interacting with external URLs (such as Webhooks and Discord):
-
-- `SafeAgentFactory` validates IP addresses during the DNS resolution stage immediately prior to opening TCP sockets.
-- Private network ranges (RFC 1918), loopback interfaces (`127.0.0.0/8`, `::1`), link-local metadata addresses (`169.254.169.254`), and carrier-grade NAT blocks are denied.
-- Protects against Time-Of-Check To Time-Of-Use (TOCTOU) DNS rebinding attacks.
+`SsrfValidator` and `SafeAgentFactory` protect `WebhookChannel` and webhook modes of `DiscordChannel`, `TeamsChannel`, and `SlackChannel` (validating dynamic URLs via DNS resolution and checking every resolved IP at socket connection time). Blocks `localhost`, loopback (`127.0.0.0/8`, `::1`, `::`), RFC 1918 private ranges (`10/8`, `172.16/12`, `192.168/16`), link-local / cloud metadata (`169.254.0.0/16`, `fe80::/10`), IPv6 ULA (`fc00::/7`), CGNAT (`100.64.0.0/10`), and `0.0.0.0/8`.
 
 ### 6. Transactional Outbox Relay
 
-For mission-critical operations where notification enqueuing must participate in database transactions:
-
-1. Persist the notification event inside your transactional database using your `INotificationOutboxRepository`.
-2. `NotificationOutboxRelay.drainOnce()` claims unhandled batches atomically with a lease duration.
-3. Successfully dispatched messages are marked as enqueued; failed dispatches are scheduled for exponential retry or routed to dead-letter storage.
+`NotificationOutboxRelay.drainOnce(options?)` defaults: `{ batchSize: 50, leaseMs: 30_000, retryBaseDelayMs: 5_000, retryMaxDelayMs: 3_600_000 }`. Also provides `purgeCompletedBefore(cutoff)` and `requeueDeadLetter(id)`.
 
 ```typescript
-// Inside your scheduled cron job or worker service
-@Injectable()
-export class NotificationCronService {
-  constructor(private readonly outboxRelay: NotificationOutboxRelay) {}
-
-  @Cron("*/10 * * * * *")
-  async handleOutboxSweep() {
-    await this.outboxRelay.drainOnce({
-      batchSize: 100,
-      leaseMs: 30000,
-      retryBaseDelayMs: 5000,
-      retryMaxDelayMs: 300000,
-    });
-  }
-}
+await this.outboxRelay.drainOnce({
+  batchSize: 100,
+  leaseMs: 30_000,
+  retryBaseDelayMs: 5_000,
+  retryMaxDelayMs: 300_000,
+});
 ```
 
 ### 7. Delivery Receipt (DLR) Processing
 
-The package includes `NotificationDeliveryReceiptService` to handle asynchronous webhooks from downstream communication providers (such as Twilio SMS delivery reports or SendGrid bounce webhooks).
-
-```typescript
-@Controller("webhooks/notifications")
-export class NotificationCallbackController {
-  constructor(
-    private readonly dlrService: NotificationDeliveryReceiptService,
-  ) {}
-
-  @Post("twilio")
-  async handleTwilioDlr(@Body() body: any) {
-    await this.dlrService.processReceipt({
-      provider: "twilio",
-      providerMessageId: body.MessageSid,
-      status: body.MessageStatus === "delivered" ? "delivered" : "failed",
-      reason: body.ErrorMessage,
-      timestamp: new Date(),
-    });
-    return { received: true };
-  }
-}
-```
+`NotificationDeliveryReceiptService.processReceipt(receipt): Promise<boolean>` accepts `{ provider, providerMessageId?, jobId?, status: 'delivered' | 'bounced' | 'failed' | 'opened', reason?, timestamp?, rawPayload? }` and returns `false` if no `INotificationLogRepository` is registered.
 
 ---
 
 ## Detailed Channel Documentation
-
-For provider-specific setup guides, configuration matrices, and channel options, refer to the documentation in each channel directory:
 
 - [Email Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/mail/README.md)
 - [SMS Channel Documentation](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/src/channels/sms/README.md)
@@ -320,50 +358,51 @@ For provider-specific setup guides, configuration matrices, and channel options,
 
 ---
 
-## Testing
-
-The package includes unit test suites and comprehensive end-to-end integration tests:
+## Testing and Building
 
 ```bash
-# Execute unit test suites
-npm run test
+# Build TypeScript output to dist/
+npm run build
 
-# Execute test suite with V8 code coverage report
+# Unit tests & coverage
+npm run test
+npm run test:watch
 npm run test:cov
 
-# Execute automated Docker-composed End-to-End integration suite
+# End-to-End tests (Docker Compose Redis on port 6380)
 npm run test:e2e
 
-# Execute E2E integration against a locally running Redis instance
+# E2E against a locally running Redis on port 6379
 npm run test:e2e:local
 ```
 
 ---
 
-## Author and Links
+## Repository and Links
 
-Built and maintained by **Omar Sabry** (Backend Software Engineer).
+- **npm Package:** [@bts-soft/notifications](https://www.npmjs.com/package/@bts-soft/notifications)
+- **GitHub Source:** [packages/notifications](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/notifications)
+- **Monorepo Root:** [Omar-Sa6ry/bts-soft](https://github.com/Omar-Sa6ry/bts-soft)
+- **Issues Tracker:** [bts-soft Issues](https://github.com/Omar-Sa6ry/bts-soft/issues)
 
-- **Portfolio:** [https://omarsabry.vercel.app/](https://omarsabry.vercel.app/)
-- **npm:** [npm | Profile](https://www.npmjs.com/~omarsabry)
-- **GitHub:** [https://github.com/Omar-Sa6ry](https://github.com/Omar-Sa6ry)
-- **LinkedIn:** [Omar Sabry | LinkedIn](https://www.linkedin.com/in/engomarsabry/)
+---
 
 ## License
 
-This package is licensed under the MIT License.
+MIT ([LICENSE](https://opensource.org/licenses/MIT))
 
 ---
 
 ## Author and Contact
 
-Built and maintained by **Omar Sabry** (Backend Software Engineer).
+Built and maintained by **Omar Sabry** — Backend Software Engineer.
 
-- **Portfolio:** [https://omarsabry.vercel.app/](https://omarsabry.vercel.app/)
-- **npm:** [npm | Profile](https://www.npmjs.com/~omarsabry)
-- **GitHub:** [https://github.com/Omar-Sa6ry](https://github.com/Omar-Sa6ry)
-- **LinkedIn:** [Omar Sabry | LinkedIn](https://www.linkedin.com/in/engomarsabry)
-- **Email:** [omarsabry.dev@gmail.com](mailto:omarsabry.dev@gmail.com)
-- **Phone:** `+201091854368`
-- **WhatsApp:** [https://wa.me/201091854368](https://wa.me/201091854368)
-
+| Platform | Contact / Link |
+| :--- | :--- |
+| **NPM** | [https://www.npmjs.com/~omarsabry](https://www.npmjs.com/~omarsabry) |
+| **GitHub** | [https://github.com/Omar-Sa6ry](https://github.com/Omar-Sa6ry) |
+| **Portfolio** | [https://omarsabry.vercel.app/](https://omarsabry.vercel.app/) |
+| **LinkedIn** | [https://www.linkedin.com/in/engomarsabry](https://www.linkedin.com/in/engomarsabry) |
+| **Email** | [omarsabry.dev@gmail.com](mailto:omarsabry.dev@gmail.com) |
+| **Phone** | `+201091854368` |
+| **WhatsApp** | [https://wa.me/201091854368](https://wa.me/201091854368) |
