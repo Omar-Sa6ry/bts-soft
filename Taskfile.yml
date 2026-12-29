@@ -1,0 +1,543 @@
+# ============================================================================
+# BTS Software Monorepo — Taskfile (go-task v3)
+# Install Task CLI: https://taskfile.dev/installation/
+#   Windows (winget): winget install Task.Task
+#   macOS (brew):     brew install go-task
+#
+# Usage:
+#   task --list
+#   task build
+#   task test
+#   task test:pkg PKG=cache TYPE=unit
+#   task docker:common:up
+#   task publish:dry-run PKG=validation
+# ============================================================================
+
+version: '3'
+
+vars:
+  PNPM: '{{.PNPM | default "pnpm"}}'
+  NPM: '{{.NPM | default "npm"}}'
+  NODE: '{{.NODE | default "node"}}'
+  DOCKER_COMPOSE: '{{.DOCKER_COMPOSE | default "docker-compose"}}'
+  GIT: '{{.GIT | default "git"}}'
+  PKG: '{{.PKG | default "cache"}}'
+  TYPE: '{{.TYPE | default "all"}}'
+  REPORT: '{{.REPORT | default "test-report.json"}}'
+  CACHE_COMPOSE: packages/cache/docker-compose.e2e.yml
+  COMMON_COMPOSE: packages/common/docker-compose.test.yml
+  NOTIFICATIONS_COMPOSE: packages/notifications/docker-compose.e2e.yml
+
+tasks:
+  default:
+    desc: Show available tasks
+    cmds:
+      - task --list
+
+  # --------------------------------------------------------------------------
+  # Info & Discovery
+  # --------------------------------------------------------------------------
+  info:
+    desc: Show versions of Node, npm, pnpm, Docker, Docker Compose, and Git
+    cmds:
+      - |
+        {{.NODE}} -e "const {execSync}=require('child_process');const run=(l,c)=>{try{console.log(l+': '+execSync(c,{stdio:['ignore','pipe','ignore']}).toString().trim().split(/\r?\n/)[0])}catch{console.log(l+': NOT FOUND')}};run('Node','{{.NODE}} -v');run('npm','{{.NPM}} -v');run('pnpm','{{.PNPM}} -v');run('Docker','docker --version');run('Docker Compose','{{.DOCKER_COMPOSE}} version');run('Git','{{.GIT}} --version');"
+
+  packages:
+    desc: List all workspace packages with versions
+    cmds:
+      - |
+        {{.NODE}} -e "const fs=require('fs'),path=require('path');const dir='packages';for(const e of fs.readdirSync(dir).sort()){const p=path.join(dir,e,'package.json');if(fs.existsSync(p)){const j=JSON.parse(fs.readFileSync(p,'utf8').trim());console.log(e.padEnd(16)+' '+j.name.padEnd(26)+' v'+j.version)}}"
+
+  versions:
+    desc: Show root and all workspace package versions
+    cmds:
+      - |
+        {{.NODE}} -e "const fs=require('fs'),path=require('path');const r=JSON.parse(fs.readFileSync('package.json','utf8').trim());console.log('(root)'.padEnd(16)+' '+r.name.padEnd(26)+' v'+r.version);for(const e of fs.readdirSync('packages').sort()){const p=path.join('packages',e,'package.json');if(fs.existsSync(p)){const j=JSON.parse(fs.readFileSync(p,'utf8').trim());console.log(e.padEnd(16)+' '+j.name.padEnd(26)+' v'+j.version)}}"
+
+  # --------------------------------------------------------------------------
+  # Install & Setup
+  # --------------------------------------------------------------------------
+  install:
+    desc: Install workspace dependencies
+    cmds:
+      - '{{.PNPM}} install'
+
+  install:ci:
+    desc: Install dependencies using exact CI flags
+    cmds:
+      - '{{.PNPM}} install --no-frozen-lockfile --config.link-workspace-packages=true'
+
+  install:frozen:
+    desc: Install dependencies with frozen lockfile
+    cmds:
+      - '{{.PNPM}} install --frozen-lockfile'
+
+  setup:
+    desc: Install dependencies and build all packages
+    cmds:
+      - task: install
+      - task: build:all
+
+  update:deps:
+    desc: Update workspace dependencies
+    cmds:
+      - '{{.PNPM}} update'
+
+  update:upload:
+    desc: Update @bts-soft/upload dependencies (minor target via ncu)
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/upload run update'
+
+  # --------------------------------------------------------------------------
+  # Build
+  # --------------------------------------------------------------------------
+  build:
+    desc: Build all packages in dependency order
+    aliases: [build:all]
+    cmds:
+      - '{{.PNPM}} run build:all'
+
+  rebuild:
+    desc: Clean and rebuild all packages
+    cmds:
+      - task: clean
+      - task: build:all
+
+  build:cache:
+    desc: Build @bts-soft/cache
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/cache run build'
+
+  build:common:
+    desc: Build @bts-soft/common
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/common run build'
+
+  build:validation:
+    desc: Build @bts-soft/validation
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/validation run build'
+
+  build:notifications:
+    desc: Build @bts-soft/notifications
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/notifications run build'
+
+  build:upload:
+    desc: Build @bts-soft/upload
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/upload run build'
+
+  build:core:
+    desc: Build @bts-soft/core
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/core run build'
+
+  build:pkg:
+    desc: 'Build a specific package (e.g. task build:pkg PKG=cache)'
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/{{.PKG}} run build'
+
+  typecheck:
+    desc: Type-check all packages with tsc --noEmit
+    cmds:
+      - '{{.PNPM}} -r exec tsc --noEmit -p tsconfig.json'
+
+  # --------------------------------------------------------------------------
+  # Tests — Unified Runner (scripts/run-tests.mjs)
+  # --------------------------------------------------------------------------
+  test:
+    desc: Run all unit and e2e tests across all packages with error report
+    aliases: [test:all]
+    cmds:
+      - '{{.NODE}} scripts/run-tests.mjs --type=all'
+
+  test:unit:
+    desc: Run unit tests across all packages via unified runner
+    cmds:
+      - '{{.NODE}} scripts/run-tests.mjs --type=unit'
+
+  test:unit:ci:
+    desc: Run unit tests without Docker (matches GitHub Actions CI)
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/common exec vitest run src'
+      - '{{.PNPM}} --filter @bts-soft/validation run test'
+      - '{{.PNPM}} --filter @bts-soft/cache run test'
+      - '{{.PNPM}} --filter @bts-soft/notifications run test'
+      - '{{.PNPM}} --filter @bts-soft/upload run test'
+
+  test:e2e:
+    desc: Run e2e tests across all packages (uses Docker where configured)
+    cmds:
+      - '{{.NODE}} scripts/run-tests.mjs --type=e2e'
+
+  test:e2e:local:
+    desc: Run e2e tests locally (prefers test:e2e:local when available)
+    cmds:
+      - '{{.NODE}} scripts/run-tests.mjs --type=e2e --local'
+
+  test:report:
+    desc: 'Run all tests and save JSON report (REPORT=test-report.json)'
+    cmds:
+      - '{{.NODE}} scripts/run-tests.mjs --type=all --report={{.REPORT}}'
+
+  test:unit:report:
+    desc: 'Run unit tests and save JSON report (REPORT=test-report.json)'
+    cmds:
+      - '{{.NODE}} scripts/run-tests.mjs --type=unit --report={{.REPORT}}'
+
+  test:e2e:report:
+    desc: 'Run e2e tests and save JSON report (REPORT=test-report.json)'
+    cmds:
+      - '{{.NODE}} scripts/run-tests.mjs --type=e2e --report={{.REPORT}}'
+
+  test:dry-run:
+    desc: Preview what the unified test runner will execute
+    cmds:
+      - '{{.NODE}} scripts/run-tests.mjs --dry-run'
+
+  test:pkg:
+    desc: 'Run tests for a specific package (PKG=cache TYPE=all|unit|e2e)'
+    cmds:
+      - '{{.NODE}} scripts/run-tests.mjs --pkg={{.PKG}} --type={{.TYPE}}'
+
+  test:pkg:local:
+    desc: 'Run local e2e tests for a specific package (PKG=cache)'
+    cmds:
+      - '{{.NODE}} scripts/run-tests.mjs --pkg={{.PKG}} --type=e2e --local'
+
+  # --------------------------------------------------------------------------
+  # Tests — Per Package (@bts-soft/cache)
+  # --------------------------------------------------------------------------
+  test:cache:
+    desc: Run unit tests for @bts-soft/cache
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/cache run test'
+
+  test:cache:e2e:
+    desc: Run e2e tests for @bts-soft/cache (with Docker)
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/cache run test:e2e'
+
+  test:cache:e2e:local:
+    desc: Run e2e tests for @bts-soft/cache (local Redis)
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/cache run test:e2e:local'
+
+  test:cache:watch:
+    desc: Watch unit tests for @bts-soft/cache
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/cache run test:watch'
+
+  test:cache:cov:
+    desc: Run unit tests with coverage for @bts-soft/cache
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/cache run test:cov'
+
+  # --------------------------------------------------------------------------
+  # Tests — Per Package (@bts-soft/common)
+  # --------------------------------------------------------------------------
+  test:common:
+    desc: Run unit tests for @bts-soft/common (with Docker)
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/common run test'
+
+  test:common:unit:ci:
+    desc: Run unit tests for @bts-soft/common without Docker (CI mode)
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/common exec vitest run src'
+
+  test:common:e2e:
+    desc: Run e2e tests for @bts-soft/common (with Docker)
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/common run test:e2e'
+
+  test:common:all:
+    desc: Run all tests (unit + e2e) for @bts-soft/common (with Docker)
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/common run test:all'
+
+  test:common:watch:
+    desc: Watch unit tests for @bts-soft/common
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/common run test:watch'
+
+  test:common:cov:
+    desc: Run unit tests with coverage for @bts-soft/common (with Docker)
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/common run test:cov'
+
+  # --------------------------------------------------------------------------
+  # Tests — Per Package (@bts-soft/validation)
+  # --------------------------------------------------------------------------
+  test:validation:
+    desc: Run unit tests for @bts-soft/validation
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/validation run test'
+
+  test:validation:e2e:
+    desc: Run e2e tests for @bts-soft/validation
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/validation run test:e2e'
+
+  test:validation:watch:
+    desc: Watch unit tests for @bts-soft/validation
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/validation run test:watch'
+
+  test:validation:cov:
+    desc: Run unit tests with coverage for @bts-soft/validation
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/validation run test:cov'
+
+  # --------------------------------------------------------------------------
+  # Tests — Per Package (@bts-soft/notifications)
+  # --------------------------------------------------------------------------
+  test:notifications:
+    desc: Run unit tests for @bts-soft/notifications
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/notifications run test'
+
+  test:notifications:e2e:
+    desc: Run e2e tests for @bts-soft/notifications (with Docker)
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/notifications run test:e2e'
+
+  test:notifications:e2e:local:
+    desc: Run e2e tests for @bts-soft/notifications (local Redis)
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/notifications run test:e2e:local'
+
+  test:notifications:watch:
+    desc: Watch unit tests for @bts-soft/notifications
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/notifications run test:watch'
+
+  test:notifications:cov:
+    desc: Run unit tests with coverage for @bts-soft/notifications
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/notifications run test:cov'
+
+  # --------------------------------------------------------------------------
+  # Tests — Per Package (@bts-soft/upload)
+  # --------------------------------------------------------------------------
+  test:upload:
+    desc: Run unit tests for @bts-soft/upload
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/upload run test'
+
+  test:upload:e2e:
+    desc: Run e2e tests for @bts-soft/upload
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/upload run test:e2e'
+
+  test:upload:watch:
+    desc: Watch unit tests for @bts-soft/upload
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/upload run test:watch'
+
+  test:upload:cov:
+    desc: Run unit tests with coverage for @bts-soft/upload
+    cmds:
+      - '{{.PNPM}} --filter @bts-soft/upload run test:cov'
+
+  # --------------------------------------------------------------------------
+  # Docker Services
+  # Note: cache and notifications both bind redis-e2e on host port 6380.
+  # --------------------------------------------------------------------------
+  docker:up:
+    desc: Start common (Postgres 5435, MongoDB 27018) and shared Redis e2e (6380)
+    cmds:
+      - '{{.DOCKER_COMPOSE}} -f {{.COMMON_COMPOSE}} up -d'
+      - '{{.DOCKER_COMPOSE}} -f {{.CACHE_COMPOSE}} up -d --wait --wait-timeout 60'
+      - |
+        {{.NODE}} -e "console.log('Started Postgres (5435), MongoDB (27018), and Redis e2e (6380, shared by cache & notifications).')"
+
+  docker:down:
+    desc: Stop and remove all test/e2e docker-compose stacks
+    cmds:
+      - cmd: '{{.DOCKER_COMPOSE}} -f {{.CACHE_COMPOSE}} down --remove-orphans'
+        ignore_error: true
+      - cmd: '{{.DOCKER_COMPOSE}} -f {{.COMMON_COMPOSE}} down --remove-orphans'
+        ignore_error: true
+      - cmd: '{{.DOCKER_COMPOSE}} -f {{.NOTIFICATIONS_COMPOSE}} down --remove-orphans'
+        ignore_error: true
+
+  docker:ps:
+    desc: Show status of all test/e2e docker-compose stacks
+    cmds:
+      - cmd: '{{.DOCKER_COMPOSE}} -f {{.CACHE_COMPOSE}} ps'
+        ignore_error: true
+      - cmd: '{{.DOCKER_COMPOSE}} -f {{.COMMON_COMPOSE}} ps'
+        ignore_error: true
+      - cmd: '{{.DOCKER_COMPOSE}} -f {{.NOTIFICATIONS_COMPOSE}} ps'
+        ignore_error: true
+
+  docker:cache:up:
+    desc: Start Redis e2e container for @bts-soft/cache (port 6380)
+    cmds:
+      - '{{.DOCKER_COMPOSE}} -f {{.CACHE_COMPOSE}} up -d --wait --wait-timeout 60'
+
+  docker:cache:down:
+    desc: Stop Redis e2e container for @bts-soft/cache
+    cmds:
+      - '{{.DOCKER_COMPOSE}} -f {{.CACHE_COMPOSE}} down --remove-orphans'
+
+  docker:cache:logs:
+    desc: Follow logs for @bts-soft/cache Redis e2e container
+    cmds:
+      - '{{.DOCKER_COMPOSE}} -f {{.CACHE_COMPOSE}} logs -f'
+
+  docker:common:up:
+    desc: Start Postgres (5435) and MongoDB (27018) for @bts-soft/common
+    cmds:
+      - '{{.DOCKER_COMPOSE}} -f {{.COMMON_COMPOSE}} up -d'
+
+  docker:common:down:
+    desc: Stop Postgres and MongoDB containers for @bts-soft/common
+    cmds:
+      - '{{.DOCKER_COMPOSE}} -f {{.COMMON_COMPOSE}} down --remove-orphans'
+
+  docker:common:logs:
+    desc: Follow logs for @bts-soft/common test containers
+    cmds:
+      - '{{.DOCKER_COMPOSE}} -f {{.COMMON_COMPOSE}} logs -f'
+
+  docker:notifications:up:
+    desc: Start Redis e2e container for @bts-soft/notifications (port 6380)
+    cmds:
+      - '{{.DOCKER_COMPOSE}} -f {{.NOTIFICATIONS_COMPOSE}} up -d --wait --wait-timeout 60'
+
+  docker:notifications:down:
+    desc: Stop Redis e2e container for @bts-soft/notifications
+    cmds:
+      - '{{.DOCKER_COMPOSE}} -f {{.NOTIFICATIONS_COMPOSE}} down --remove-orphans'
+
+  docker:notifications:logs:
+    desc: Follow logs for @bts-soft/notifications Redis e2e container
+    cmds:
+      - '{{.DOCKER_COMPOSE}} -f {{.NOTIFICATIONS_COMPOSE}} logs -f'
+
+  # --------------------------------------------------------------------------
+  # Clean
+  # --------------------------------------------------------------------------
+  clean:
+    desc: Remove dist and tsconfig.tsbuildinfo in all packages
+    cmds:
+      - |
+        {{.NODE}} -e "const fs=require('fs'),path=require('path');for(const e of fs.readdirSync('packages')){const d=path.join('packages',e);if(!fs.statSync(d).isDirectory())continue;for(const t of ['dist','tsconfig.tsbuildinfo']){fs.rmSync(path.join(d,t),{recursive:true,force:true})}}console.log('Cleaned dist and tsconfig.tsbuildinfo in all packages.')"
+
+  clean:coverage:
+    desc: Remove coverage directories in all packages
+    cmds:
+      - |
+        {{.NODE}} -e "const fs=require('fs'),path=require('path');for(const e of fs.readdirSync('packages')){const p=path.join('packages',e,'coverage');fs.rmSync(p,{recursive:true,force:true})}console.log('Cleaned coverage directories.')"
+
+  clean:reports:
+    desc: Remove test-report*.json files from repo root
+    cmds:
+      - |
+        {{.NODE}} -e "const fs=require('fs');for(const f of fs.readdirSync('.')){if(/^test-report.*\.json$/.test(f))fs.rmSync(f,{force:true})}console.log('Cleaned test report JSON files.')"
+
+  clean:pkg:
+    desc: 'Clean dist, tsconfig.tsbuildinfo, and coverage for one package (PKG=cache)'
+    cmds:
+      - |
+        {{.NODE}} -e "const fs=require('fs'),path=require('path');const d=path.join('packages','{{.PKG}}');if(!fs.existsSync(d)){console.error('Package not found: '+d);process.exit(1)}for(const t of ['dist','tsconfig.tsbuildinfo','coverage']){fs.rmSync(path.join(d,t),{recursive:true,force:true})}console.log('Cleaned '+d)"
+
+  clean:all:
+    desc: Clean dist, tsbuildinfo, coverage, and test reports
+    cmds:
+      - task: clean
+      - task: clean:coverage
+      - task: clean:reports
+
+  clean:node-modules:
+    desc: Remove root and all package node_modules directories
+    cmds:
+      - |
+        {{.NODE}} -e "const fs=require('fs'),path=require('path');fs.rmSync('node_modules',{recursive:true,force:true});for(const e of fs.readdirSync('packages')){fs.rmSync(path.join('packages',e,'node_modules'),{recursive:true,force:true})}console.log('Removed root and package node_modules.')"
+
+  # --------------------------------------------------------------------------
+  # CI & Verification
+  # --------------------------------------------------------------------------
+  ci:
+    desc: Run exact CI pipeline (install:ci + build:all + test:unit:ci)
+    cmds:
+      - task: install:ci
+      - task: build:all
+      - task: test:unit:ci
+
+  check:
+    desc: Run typecheck and CI unit tests
+    cmds:
+      - task: typecheck
+      - task: test:unit:ci
+
+  verify:
+    desc: Build all packages and run CI unit tests
+    cmds:
+      - task: build:all
+      - task: test:unit:ci
+
+  # --------------------------------------------------------------------------
+  # Publish & Audit
+  # --------------------------------------------------------------------------
+  publish:dry-run:
+    desc: 'Dry-run npm publish for one package (PKG=cache)'
+    cmds:
+      - |
+        {{.NODE}} -e "const {spawnSync}=require('child_process'),path=require('path');const cwd=path.join('packages','{{.PKG}}');const r=spawnSync('{{.NPM}}',['publish','--dry-run','--access','public'],{cwd,stdio:'inherit',shell:true});process.exit(r.status??1)"
+
+  publish:all:dry-run:
+    desc: Dry-run npm publish for all packages
+    cmds:
+      - |
+        {{.NODE}} -e "const {spawnSync}=require('child_process'),path=require('path');const pkgs=['cache','common','validation','notifications','upload','core'];for(const p of pkgs){console.log('\n=== dry-run '+p+' ===');const r=spawnSync('{{.NPM}}',['publish','--dry-run','--access','public'],{cwd:path.join('packages',p),stdio:'inherit',shell:true});if(r.status!==0)process.exit(r.status??1)}"
+
+  publish:pkg:
+    desc: 'Publish one package to npm (skips if version already exists, PKG=cache)'
+    cmds:
+      - |
+        {{.NODE}} -e "const {execSync,spawnSync}=require('child_process'),fs=require('fs'),path=require('path');const dir=path.join('packages','{{.PKG}}');const j=JSON.parse(fs.readFileSync(path.join(dir,'package.json'),'utf8').trim());let exists=false;try{execSync('{{.NPM}} view '+j.name+'@'+j.version+' version',{stdio:'ignore'});exists=true}catch{}if(exists){console.log('Skipping '+j.name+'@'+j.version+' (already published)')}else{console.log('Publishing '+j.name+'@'+j.version+'...');const r=spawnSync('{{.NPM}}',['publish','--access','public'],{cwd:dir,stdio:'inherit',shell:true});process.exit(r.status??1)}"
+
+  publish:all:
+    desc: Publish all packages to npm (skips already published versions)
+    cmds:
+      - |
+        {{.NODE}} -e "const {execSync,spawnSync}=require('child_process'),fs=require('fs'),path=require('path');const pkgs=['cache','common','validation','notifications','upload','core'];for(const p of pkgs){const dir=path.join('packages',p);const j=JSON.parse(fs.readFileSync(path.join(dir,'package.json'),'utf8').trim());let exists=false;try{execSync('{{.NPM}} view '+j.name+'@'+j.version+' version',{stdio:'ignore'});exists=true}catch{}if(exists){console.log('Skipping '+j.name+'@'+j.version+' (already published)')}else{console.log('Publishing '+j.name+'@'+j.version+'...');const r=spawnSync('{{.NPM}}',['publish','--access','public'],{cwd:dir,stdio:'inherit',shell:true});if(r.status!==0)process.exit(r.status??1)}}"
+
+  publish:root:
+    desc: Publish root package to npm (skips if version already exists)
+    cmds:
+      - |
+        {{.NODE}} -e "const {execSync,spawnSync}=require('child_process'),fs=require('fs');const j=JSON.parse(fs.readFileSync('package.json','utf8').trim());let exists=false;try{execSync('{{.NPM}} view '+j.name+'@'+j.version+' version',{stdio:'ignore'});exists=true}catch{}if(exists){console.log('Skipping '+j.name+'@'+j.version+' (already published)')}else{console.log('Publishing '+j.name+'@'+j.version+'...');const r=spawnSync('{{.NPM}}',['publish','--access','public'],{stdio:'inherit',shell:true});process.exit(r.status??1)}"
+
+  outdated:
+    desc: Check outdated dependencies across the workspace
+    cmds:
+      - '{{.PNPM}} -r outdated'
+
+  audit:
+    desc: Run pnpm security audit
+    cmds:
+      - '{{.PNPM}} audit'
+
+  # --------------------------------------------------------------------------
+  # Git Helpers
+  # --------------------------------------------------------------------------
+  git:status:
+    desc: Show concise git status
+    cmds:
+      - '{{.GIT}} status -s'
+
+  git:log:
+    desc: Show last 15 git commits
+    cmds:
+      - '{{.GIT}} log -n 15 --oneline --decorate'
+
+  git:diff:
+    desc: Show git diff statistics
+    cmds:
+      - '{{.GIT}} diff --stat'
