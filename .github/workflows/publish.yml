@@ -30,20 +30,20 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "pnpm"
           registry-url: "https://registry.npmjs.org"
 
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --no-frozen-lockfile --config.link-workspace-packages=true
 
       - name: Build all packages
         run: pnpm run build:all
@@ -67,7 +67,7 @@ jobs:
           }
 
           if [ "$TARGET" = "all" ]; then
-            for dir in packages/common packages/cache packages/validation packages/notifications packages/upload packages/core; do
+            for dir in packages/cache packages/common packages/validation packages/notifications packages/upload packages/core; do
               publish_if_new "$dir"
             done
           elif [ "$TARGET" = "root" ]; then

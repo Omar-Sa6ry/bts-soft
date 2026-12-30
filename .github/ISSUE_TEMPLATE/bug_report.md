@@ -9,7 +9,7 @@ assignees: ""
 ## Package & Version
 
 - **Package:** (e.g., `@bts-soft/core`, `@bts-soft/notifications`)
-- **Version:** (e.g., `3.4.0`)
+- **Version:** (e.g., `3.5.2`)
 - **NestJS Version:** (e.g., `11.0.0`)
 - **Node.js Version:** (e.g., `20.17.0`)
 
