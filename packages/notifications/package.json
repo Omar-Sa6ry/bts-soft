@@ -1,6 +1,6 @@
-﻿{
+{
   "name": "@bts-soft/notifications",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "author": {
     "name": "Omar Sabry",
     "url": "https://omarsabry.vercel.app/"
@@ -103,7 +103,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Omar-Sa6ry/bts-soft.git",
+    "url": "git+https://github.com/Omar-Sa6ry/bts-soft.git",
     "directory": "packages/notifications"
   },
   "homepage": "https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/notifications#readme",
