@@ -1,9 +1,18 @@
-import { describe, it, expect, vi } from "vitest";
-import * as dns from "dns";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+vi.mock("node:dns/promises", () => ({
+  lookup: vi.fn(),
+}));
+
+import * as dns from "node:dns/promises";
 import { SsrfValidator } from "./ssrf-validator";
 import { NotificationClientError } from "../errors/NotificationError";
 
 describe("SsrfValidator", () => {
+  beforeEach(() => {
+    vi.mocked(dns.lookup).mockReset();
+  });
+
   it("should reject invalid URL syntax", async () => {
     await expect(SsrfValidator.validateUrl("not-a-valid-url")).rejects.toThrow(
       /Invalid URL provided/,
@@ -29,7 +38,7 @@ describe("SsrfValidator", () => {
   });
 
   it("should allow localhost when allowLocalhost option is true", async () => {
-    const lookupSpy = vi.spyOn(dns.promises, "lookup").mockResolvedValue([
+    vi.mocked(dns.lookup).mockResolvedValueOnce([
       { address: "127.0.0.1", family: 4 },
     ] as any);
 
@@ -37,13 +46,13 @@ describe("SsrfValidator", () => {
       SsrfValidator.validateUrl("http://127.0.0.1:8080/hook", { allowLocalhost: true }),
     ).resolves.not.toThrow();
 
-    lookupSpy.mockResolvedValueOnce([{ address: "::1", family: 6 }] as any);
+    vi.mocked(dns.lookup).mockResolvedValueOnce([
+      { address: "::1", family: 6 },
+    ] as any);
 
     await expect(
       SsrfValidator.validateUrl("http://[::1]:8080/hook", { allowLocalhost: true }),
     ).resolves.not.toThrow();
-
-    lookupSpy.mockRestore();
   });
 
   it("should reject AWS/Cloud instance metadata IP (169.254.169.254)", async () => {
@@ -86,10 +95,20 @@ describe("SsrfValidator", () => {
   });
 
   it("should reject non-resolvable hostnames", async () => {
-    await expect(SsrfValidator.validateUrl("https://this-domain-does-not-exist-at-all-xyz987.invalid")).rejects.toThrow(NotificationClientError);
+    vi.mocked(dns.lookup).mockRejectedValueOnce(
+      new Error("getaddrinfo ENOTFOUND this-domain-does-not-exist-at-all-xyz987.invalid"),
+    );
+
+    await expect(
+      SsrfValidator.validateUrl("https://this-domain-does-not-exist-at-all-xyz987.invalid"),
+    ).rejects.toThrow(NotificationClientError);
   });
 
   it("should allow safe public endpoints", async () => {
+    vi.mocked(dns.lookup).mockResolvedValueOnce([
+      { address: "140.82.121.6", family: 4 },
+    ] as any);
+
     await expect(
       SsrfValidator.validateUrl("https://api.github.com/webhook"),
     ).resolves.not.toThrow();
