@@ -36,7 +36,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project maintainer at [https://omarsabry.vercel.app/](https://omarsabry.vercel.app/) or via [LinkedIn](https://www.linkedin.com/in/engomarsabry/). All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project maintainer via [omarsabry.dev@gmail.com](mailto:omarsabry.dev@gmail.com), [WhatsApp](https://wa.me/201091854368) (`+201091854368`), [Portfolio](https://omarsabry.vercel.app/), [GitHub](https://github.com/Omar-Sa6ry), [NPM](https://www.npmjs.com/~omarsabry), or [LinkedIn](https://www.linkedin.com/in/engomarsabry). All complaints will be reviewed and investigated promptly and fairly.
 
 All project maintainers are obligated to respect the privacy and security of the reporter of any incident.
 

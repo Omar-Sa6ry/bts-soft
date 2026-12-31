@@ -10,16 +10,20 @@ This document provides a comprehensive technical reference for the codebase arch
 
 ```text
 bts-soft/
-├── package.json              # Root workspace orchestration (build:all, start)
+├── package.json              # Root workspace orchestration (build:all, test:*, start)
 ├── pnpm-workspace.yaml       # Workspace package glob definitions
 ├── tsconfig.base.json        # Shared TypeScript compiler baseline
+├── Makefile                  # Cross-platform GNU Make targets (install, build, test, docker, clean, publish)
+├── Taskfile.yml              # go-task v3 targets mirroring Makefile
+├── scripts/
+│   └── run-tests.mjs         # Unified unit & e2e test runner with error pinpoint reporting
 ├── packages/
-│   ├── core/                 # @bts-soft/core (v3.4.0) - Unified meta-package
-│   ├── common/               # @bts-soft/common (v1.6.3) - Shared NestJS utilities & ORM bases
-│   ├── cache/                # @bts-soft/cache (v1.2.3) - Redis abstraction & health checks
-│   ├── validation/           # @bts-soft/validation (v1.3.3) - DTO decorators, pipe & rate limiter
-│   ├── notifications/        # @bts-soft/notifications (v2.1.9) - 13-channel BullMQ engine
-│   └── upload/               # @bts-soft/upload (v1.7.2) - Standalone media & chunked upload engine
+│   ├── core/                 # @bts-soft/core (v3.5.3) - Unified meta-package
+│   ├── common/               # @bts-soft/common (v1.6.6) - Shared NestJS utilities & ORM bases
+│   ├── cache/                # @bts-soft/cache (v1.2.5) - Redis abstraction & health checks
+│   ├── validation/           # @bts-soft/validation (v1.3.5) - DTO decorators, pipe & rate limiter
+│   ├── notifications/        # @bts-soft/notifications (v2.2.4) - 13-channel BullMQ engine
+│   └── upload/               # @bts-soft/upload (v1.7.3) - Standalone media & chunked upload engine
 ```
 
 ---
@@ -55,12 +59,12 @@ bts-soft/
 
 ## 3. Detailed Package Architecture
 
-### 3.1 `@bts-soft/core` (`v3.4.4`)
+### 3.1 `@bts-soft/core` (`v3.5.3`)
 - **Entry Point:** `packages/core/src/index.ts`
 - **Responsibility:** Single-import entry point for NestJS applications.
 - **Symbol Disambiguation:** Both `@bts-soft/validation` and `@bts-soft/notifications` define `RateLimiterConfig`. `@bts-soft/core` exports `RateLimiterConfig` from `@bts-soft/validation` and re-exports `@bts-soft/notifications`'s config as `NotificationRateLimiterConfig`.
 
-### 3.2 `@bts-soft/common` (`v1.6.3`)
+### 3.2 `@bts-soft/common` (`v1.6.6`)
 - **Core & Agnostic Bases:** `AgnosticEntity`, `AgnosticResponse`, `BaseEntity`, `BaseResponse`.
 - **ORM Adapters:**
   - `PrismaBase` exported from the main entry point (`@bts-soft/common` and `@bts-soft/core`).
@@ -72,20 +76,20 @@ bts-soft/
   - GraphQL: `GraphqlModule`, `GraphqlBaseEntity`, `GraphqlBaseResponse`.
 - **Resilience & Observability:**
   - `ResilienceModule`: `DistributedLockService`, `@DistributedLock()`, `IdempotencyInterceptor`, `@Idempotent()`.
-  - `LoggerService` & `RequestContext` (AsyncLocalStorage-backed correlation IDs).
-  - Infrastructure modules: `ConfigModule`, `ThrottlingModule`, `TranslationModule`, `id-generator` (ULID).
+  - `CommonLoggerService` & `RequestContext` (AsyncLocalStorage-backed correlation IDs).
+  - Infrastructure modules: `ConfigModule`, `ThrottlingModule`, `TranslationModule`, `IdGenerator` (`ulid` / `uuid` / `snowflake` / `cuid`).
 
-### 3.3 `@bts-soft/cache` (`v1.2.3`)
-- **Facade Pattern:** `RedisService` provides a unified API over 13+ specialized internal Redis services:
+### 3.3 `@bts-soft/cache` (`v1.2.5`)
+- **Facade Pattern:** `RedisService` provides a unified API over 15 specialized internal Redis services:
   - `core.service`, `stringRedis.service`, `hashRedis.service`, `ListORedis.service`, `sortedORedis.service`, `streamRedis.service`, `bitmapRedis.service`, `geoRedis.service`, `hyperLogLogRedis.service`, `numberRedis.service`, `pubSubRedis.service`, `lockRedis.service`, `transactionRedis.service`, `operationRedis.service`, `utilityRedis.service`.
-- **Configuration & Health:** `RedisModule`, `RedisConfigService`, `RedisClientFactory`, `RedisServiceProvider`, `RedisKeyvStoreFactory`, `RedisHealthIndicator`, `RedisObservabilityService`.
+- **Configuration & Health:** `RedisModule`, `RedisConfigService`, `createRedisClient`, `RedisServiceProvider`, `createRedisKeyvStore` *(internal)*, `RedisHealth`, `RedisObservabilityService`.
 
-### 3.4 `@bts-soft/validation` (`v1.3.3`)
-- **Composite Decorators:** 15 DTO decorators (`IdValidate`, `TextField`, `CapitalField`, `EmailField`, `PasswordField`, `PhoneField`, `UrlField`, `NationalIdField`, `NameField`, `DescriptionField`, `NumberField`, `DateField`, `BooleanField`, `UsernameField`, `EnumField`) + `WordsTransform`.
-- **Validation Pipe:** Custom `ValidationPipe` enforcing `whitelist: true`, `transform: true`, and unified REST/GraphQL error formatting.
-- **Rate Limiter Engine:** `RateLimiterGuard`, `@RateLimit()` decorator, `AlgorithmFactory` supporting 5 algorithms (`FixedWindowCounter`, `SlidingWindowCounter`, `SlidingWindowLog`, `TokenBucket`, `LeakingBucket`), and pluggable stores (`InMemoryStore`, `RedisStore`).
+### 3.4 `@bts-soft/validation` (`v1.3.5`)
+- **Composite Decorators:** 15 DTO decorators (`IdField`, `TextField`, `CapitalTextField`, `EmailField`, `PasswordField`, `PhoneField`, `UrlField`, `NationalIdField`, `NameField`, `DescriptionField`, `NumberField`, `DateField`, `BooleanField`, `UsernameField`, `EnumField`) + `LowerWords` / `CapitalizeWords`.
+- **Validation Pipe:** Patches `NestValidationPipe.prototype.createExceptionFactory` for flattened `BadRequestException.message` strings (`isPatched`).
+- **Rate Limiter Engine:** `RateLimiter` guard factory, `@RateLimit()` decorator, `createAlgorithm` supporting 5 algorithms (`FixedWindowCounter`, `SlidingWindowCounter`, `SlidingWindowLog`, `TokenBucket`, `LeakingBucket`), and pluggable stores (`InMemoryStore`, `RedisStore`).
 
-### 3.5 `@bts-soft/notifications` (`v2.1.9`)
+### 3.5 `@bts-soft/notifications` (`v2.2.4`)
 - **Registry & Factory:** `ChannelRegistry` and `NotificationChannelFactory` manage 13 `INotificationChannel` implementations:
   - Email (`MailChannel`: Nodemailer, AWS SES, Twilio Mail)
   - SMS (`SmsChannel`: Twilio, Vonage, SMSMisr)
@@ -94,9 +98,9 @@ bts-soft/
   - Chat (`TelegramChannel` + `TelegramModule`/`Service`/`Controller`, `WhatsAppChannel`, `DiscordChannel`, `TeamsChannel`, `SlackChannel`, `MessengerChannel`)
   - Webhook (`WebhookChannel` with `ssrf-validator` and `safe-agent`)
 - **Queueing & Fault Tolerance:** `NotificationModule`, `NotificationService`, `NotificationProcessor`, `NotificationProcessors` (BullMQ), `CircuitBreakerService` (`RedisCircuitBreakerStore`), `DeadLetterQueueService`, `NotificationDeliveryReceiptService`, `NotificationOutboxRelay`, `NotificationLogRetentionService`.
-- **Templating & Observability:** `TemplateService` (Handlebars + `LRUCache` + `nestjs-i18n`), `LoggingNotificationObserver`, `NotificationMetricsObserver`.
+- **Templating & Observability:** `TemplateService` (Handlebars + `LruCache` + `nestjs-i18n`), `LoggingNotificationObserver`, `NotificationMetricsObserver`.
 
-### 3.6 `@bts-soft/upload` (`v1.7.2`)
+### 3.6 `@bts-soft/upload` (`v1.7.3`)
 - **Design Patterns:** Strategy (`UploadStrategy`, `DeleteStrategy`, `LocalUploadStrategy`, `LocalDeleteStrategy`), Command (`UploadCommand`, `DeleteCommand`), Factory (`UploadFactory`), and Observer (`UploadObserver`).
 - **Services & Processing:** `UploadService`, `ChunkedUploadService`, `LocalChunkStorageService`, `UploadQueueService`, `UploadProcessor` (BullMQ), `CdnService` (Cloudinary), `FileValidatorService`, `InputProcessorService`, `RateLimiterService`, `UploadJobService`, `UploadWebhookController`, `UploadNotificationController`.
 

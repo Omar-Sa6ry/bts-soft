@@ -59,7 +59,7 @@
 
 The ecosystem consists of two tightly integrated repositories:
 
-1. **[`Omar-Sa6ry/bts-soft`](https://github.com/Omar-Sa6ry/bts-soft)** (`v1.1.5`) — The **pnpm monorepo** hosting **6 published npm packages**:
+1. **[`Omar-Sa6ry/bts-soft`](https://github.com/Omar-Sa6ry/bts-soft)** (`v2.0.0`) — The **pnpm monorepo** hosting **6 published npm packages**:
    - **`@bts-soft/core`** — Unified meta-package bundling `notifications`, `cache`, `validation`, and `common` at pinned, integration-tested versions.
    - **`@bts-soft/notifications`** — Enterprise 13-channel BullMQ notification engine with circuit breakers, DLQ, DLR, outbox relay, deduplication, SSRF protection, and Handlebars/i18n templates.
    - **`@bts-soft/validation`** — 15 composite DTO validation decorators, `LowerWords`/`CapitalizeWords`, internal SQL injection regex, patched `ValidationPipe`, and a 5-algorithm rate-limiting engine for REST & GraphQL.
@@ -72,8 +72,8 @@ The ecosystem consists of two tightly integrated repositories:
 
 | # | Package | Version | License | npm Registry | GitHub Source / Docs | Bundled in `core`? | Primary Role |
 | :---: | :--- | :---: | :---: | :--- | :--- | :---: | :--- |
-| 1 | **`@bts-soft/core`** | `3.4.9` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/core) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/core/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/core) | Meta-package | One-step install bundling `notifications`, `cache`, `validation`, and `common` at pinned compatible versions. |
-| 2 | **`@bts-soft/notifications`** | `2.2.1` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/notifications) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/notifications) | Yes | 13-channel BullMQ notification engine with circuit breaker, DLQ, DLR, outbox relay, dedup, SSRF guard, and i18n templates. |
+| 1 | **`@bts-soft/core`** | `3.5.3` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/core) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/core/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/core) | Meta-package | One-step install bundling `notifications`, `cache`, `validation`, and `common` at pinned compatible versions. |
+| 2 | **`@bts-soft/notifications`** | `2.2.4` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/notifications) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/notifications) | Yes | 13-channel BullMQ notification engine with circuit breaker, DLQ, DLR, outbox relay, dedup, SSRF guard, and i18n templates. |
 | 3 | **`@bts-soft/validation`** | `1.3.5` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/validation) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/validation/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/validation) | Yes | 15 DTO decorators, `LowerWords`/`CapitalizeWords`, `ValidationPipe` patch, and 5-algorithm REST/GraphQL rate limiter. |
 | 4 | **`@bts-soft/common`** | `1.6.6` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/common) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/common/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/common) | Yes | ORM-agnostic bases, sub-path ORM adapters, interceptors, filters, resilience (`@Idempotent`, `@DistributedLock`), logger, ID generator. |
 | 5 | **`@bts-soft/upload`** | `1.7.3` | MIT | [npm](https://www.npmjs.com/package/@bts-soft/upload) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/upload/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/upload) | Standalone | Cloudinary & local media/file/3D upload orchestration with chunking, BullMQ queue, webhooks, Strategy/Command/Observer patterns. |
@@ -97,8 +97,8 @@ The ecosystem consists of two tightly integrated repositories:
    - [Notification Delivery & Resilience Pipeline](#notification-delivery--resilience-pipeline)
    - [Media Upload Architecture](#media-upload-architecture)
    - [Core Architectural Principles](#core-architectural-principles)
-3. [Package 1: `@bts-soft/core` (`v3.4.9`)](#package-1-bts-softcore-v349)
-4. [Package 2: `@bts-soft/notifications` (`v2.2.1`)](#package-2-bts-softnotifications-v221)
+3. [Package 1: `@bts-soft/core` (`v3.5.3`)](#package-1-bts-softcore-v353)
+4. [Package 2: `@bts-soft/notifications` (`v2.2.4`)](#package-2-bts-softnotifications-v224)
 5. [Package 3: `@bts-soft/validation` (`v1.3.5`)](#package-3-bts-softvalidation-v135)
 6. [Package 4: `@bts-soft/common` (`v1.6.6`)](#package-4-bts-softcommon-v166)
 7. [Package 5: `@bts-soft/upload` (`v1.7.3`)](#package-5-bts-softupload-v173)
@@ -128,11 +128,11 @@ bts-soft/
 ├── assets/
 │   └── bts-soft-banner.gif            # Repository hero banner
 ├── packages/
-│   ├── core/                          # @bts-soft/core (v3.4.9) — Unified meta-package
+│   ├── core/                          # @bts-soft/core (v3.5.3) — Unified meta-package
 │   │   ├── src/index.ts               # Re-exports notifications, cache, validation, common
 │   │   ├── package.json
 │   │   └── README.md
-│   ├── notifications/                 # @bts-soft/notifications (v2.2.1) — 13-channel BullMQ engine
+│   ├── notifications/                 # @bts-soft/notifications (v2.2.4) — 13-channel BullMQ engine
 │   │   ├── src/
 │   │   │   ├── channels/              # discord, firebase, inapp, mail, messenger, onesignal,
 │   │   │   │                          # slack, sms, teams, telegram, webhook, webpush, whatsapp
@@ -253,8 +253,8 @@ pnpm start
 
 ```text
 @bts-soft/nest-starter (v1.0.0) via @bts-soft/create-starter (v1.9.6)
-  ├── @bts-soft/core (v3.4.9) — Meta-Package
-  │     ├── @bts-soft/notifications (v2.2.1) ──► @bts-soft/cache
+  ├── @bts-soft/core (v3.5.3) — Meta-Package
+  │     ├── @bts-soft/notifications (v2.2.4) ──► @bts-soft/cache
   │     ├── @bts-soft/validation    (v1.3.5) ─ ─► @bts-soft/cache (optional RedisStore)
   │     ├── @bts-soft/common        (v1.6.6) ─ ─► @bts-soft/cache (optional ResilienceModule)
   │     └── @bts-soft/cache         (v1.2.5)
@@ -349,7 +349,7 @@ Upload Request (REST Multipart / GraphQL Upload)
 
 ---
 
-## Package 1: `@bts-soft/core` (`v3.4.9`)
+## Package 1: `@bts-soft/core` (`v3.5.3`)
 
 [![npm](https://img.shields.io/npm/v/@bts-soft/core?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/core)
 [![Source](https://img.shields.io/badge/Source-packages%2Fcore-181717?style=flat-square&logo=github)](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/core)
@@ -363,7 +363,7 @@ Upload Request (REST Multipart / GraphQL Upload)
 
 | Dependency | Pinned Version | Notes |
 | :--- | :---: | :--- |
-| `@bts-soft/notifications` | `2.2.1` | Full 13-channel BullMQ notification engine |
+| `@bts-soft/notifications` | `2.2.4` | Full 13-channel BullMQ notification engine |
 | `@bts-soft/cache` | `1.2.5` | Redis facade, CacheManager/Keyv config, health, observability |
 | `@bts-soft/validation` | `1.3.5` | 15 DTO decorators, `WordsTransform`, `ValidationPipe` patch, 5-algorithm rate limiter |
 | `@bts-soft/common` | `1.6.6` | Bases, PrismaBase, GraphQL, interceptors, filters, resilience, logger, ID generator |
@@ -431,7 +431,7 @@ import {
 
 ---
 
-## Package 2: `@bts-soft/notifications` (`v2.2.1`)
+## Package 2: `@bts-soft/notifications` (`v2.2.4`)
 
 [![npm](https://img.shields.io/npm/v/@bts-soft/notifications?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/notifications)
 [![Source](https://img.shields.io/badge/Source-packages%2Fnotifications-181717?style=flat-square&logo=github)](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/notifications)
@@ -1002,7 +1002,7 @@ make test-e2e          # Brings up Docker test stack, runs E2E, tears down
 
 ## End-to-End Production Integration Example
 
-Below is a realistic bootstrap combining **`@bts-soft/core`** (`v3.4.9`) and standalone **`@bts-soft/upload`** (`v1.7.3`) using exact exported symbols from the source:
+Below is a realistic bootstrap combining **`@bts-soft/core`** (`v3.5.3`) and standalone **`@bts-soft/upload`** (`v1.7.3`) using exact exported symbols from the source:
 
 ```typescript
 // src/main.ts

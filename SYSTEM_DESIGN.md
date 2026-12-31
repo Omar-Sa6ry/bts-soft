@@ -11,18 +11,20 @@ Every incoming REST or GraphQL request traverses a deterministic, defense-in-dep
 ```text
 Client Request (HTTP REST / GraphQL)
   |
-  +--> [1] RequestLoggingInterceptor (@bts-soft/common)
+  +--> [1] RateLimiter Guard (@bts-soft/validation)
+  |      - Guards execute before interceptors in NestJS
+  |      - Extracts client IP (extractIp) or custom key
+  |      - Evaluates quota using configured algorithm (InMemoryStore in guard;
+  |        RedisStore via createAlgorithm(config, new RedisStore(redisService)))
+  |      - Emits onAllowed / onLimitReached observability hooks
+  |
+  +--> [2] RequestLoggingInterceptor (@bts-soft/common)
   |      - Initializes AsyncLocalStorage RequestContext with correlation ID
   |      - Records start timestamp and logs incoming request metadata
   |
-  +--> [2] SqlInjectionInterceptor (@bts-soft/common)
-  |      - Recursively inspects body, query, and route params against SQL_INJECTION_REGEX
+  +--> [3] SqlInjectionInterceptor (@bts-soft/common)
+  |      - Recursively inspects body, query, and route params (or GraphQL args)
   |      - Bypassed only when @SkipSqlCheck() metadata is present
-  |
-  +--> [3] RateLimiterGuard (@bts-soft/validation + @bts-soft/cache)
-  |      - Extracts client IP (ip-extractor.util) or custom key
-  |      - Evaluates quota using configured algorithm in RedisStore or InMemoryStore
-  |      - Emits observability hooks on allow/block
   |
   +--> [4] ValidationPipe (@bts-soft/validation)
   |      - Strips unknown properties (whitelist: true)
@@ -44,18 +46,18 @@ Client Request (HTTP REST / GraphQL)
 
 ## 2. Distributed Caching Architecture (`@bts-soft/cache`)
 
-`RedisService` acts as a unified facade over 13+ specialized Redis services, allowing applications to use both simple key-value caching and advanced Redis data structures without managing raw client connections:
+`RedisService` acts as a unified facade over 15 specialized Redis services (119 methods), allowing applications to use both simple key-value caching and advanced Redis data structures without managing raw client connections:
 
 - **Core & Strings:** `get`, `set` (with TTL), `del`, `exists`, `expire`.
-- **Data Structures:** Hashes, Lists, Sorted Sets, Streams, Bitmaps, Geospatial indexes, and HyperLogLog.
+- **Data Structures:** Hashes, Lists, Sets, Sorted Sets, Streams, Bitmaps, Geospatial indexes, and HyperLogLog.
 - **Coordination:** Pub/Sub messaging, distributed locks (`lockRedis.service`), and atomic transactions (`transactionRedis.service`).
-- **Health & Telemetry:** `RedisHealthIndicator` integrates with NestJS health checks for Kubernetes liveness/readiness probes, while `RedisObservabilityService` tracks cache hit/miss ratios and command latency.
+- **Health & Telemetry:** `RedisHealth` provides startup `PING` verification and `check()` for Kubernetes liveness/readiness probes, while `RedisObservabilityService` tracks cache hit/miss ratios and command latency.
 
 ---
 
 ## 3. Rate Limiting Engine (`@bts-soft/validation`)
 
-`@bts-soft/validation` implements a pluggable rate-limiting engine via `AlgorithmFactory`:
+`@bts-soft/validation` implements a pluggable rate-limiting engine via `createAlgorithm`:
 
 | Algorithm | Behavior | Best For |
 | :--- | :--- | :--- |
@@ -92,7 +94,7 @@ NotificationService.send(message)
   NotificationProcessor
          |
          +--> [5] TemplateService
-         |      - Compiles Handlebars templates cached in LRUCache
+         |      - Compiles Handlebars templates cached in LruCache
          |      - Resolves localized strings via nestjs-i18n (II18nService)
          |
          +--> [6] CircuitBreakerService (RedisCircuitBreakerStore)
@@ -133,7 +135,7 @@ NotificationService.send(message)
 
 1. **Input Validation:** `ValidationPipe` + 15 composite decorators enforce strict schema, type, and format boundaries.
 2. **SQL Injection Defense:** `SqlInjectionInterceptor` screens all incoming payloads before controllers/resolvers execute.
-3. **SSRF Prevention:** `ssrf-validator` and `safe-agent` in `@bts-soft/notifications` block private, loopback, and link-local IP ranges on outbound `WebhookChannel` requests.
+3. **SSRF Prevention:** `SsrfValidator` and `SafeAgentFactory` in `@bts-soft/notifications` block private, loopback, link-local, ULA, CGNAT, and unspecified IP ranges on outbound `WebhookChannel`, `DiscordChannel`, `TeamsChannel`, and `SlackChannel` (webhook mode) requests.
 4. **Rate Limiting:** Redis-backed rate limiters protect API routes, notification channels, and upload endpoints.
 
 ---
@@ -141,4 +143,4 @@ NotificationService.send(message)
 ## 8. Scalability & Observability
 
 - **Stateless Horizontal Scaling:** All shared state (caching, rate limits, circuit breakers, deduplication, BullMQ queues, distributed locks) resides in Redis.
-- **Correlation & Telemetry:** `LoggerService` + `RequestContext` propagate correlation IDs across async boundaries, while `RedisObservabilityService`, `LoggingNotificationObserver`, and `NotificationMetricsObserver` emit structured operational metrics.
+- **Correlation & Telemetry:** `CommonLoggerService` + `RequestContext` propagate correlation IDs across async boundaries, while `RedisObservabilityService`, `LoggingNotificationObserver`, and `NotificationMetricsObserver` emit structured operational metrics.
