@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Omar-Sa6ry/bts-soft/main/packages/core/assets/core-architecture.png" alt="@bts-soft/core Architecture" width="100%" />
+</p>
+
 <h1 align="center">@bts-soft/core</h1>
 
 <p align="center">
@@ -14,11 +18,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Omar-Sa6ry/bts-soft/actions"><img src="https://img.shields.io/github/actions/workflow/status/Omar-Sa6ry/bts-soft/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="CI Status" /></a>
+  <a href="https://www.npmjs.com/package/@bts-soft/core"><img src="https://img.shields.io/npm/dm/@bts-soft/core?style=flat-square&color=CB3837&logo=npm&label=downloads" alt="npm monthly downloads" /></a>
+  <a href="https://www.npmjs.com/package/@bts-soft/core"><img src="https://img.shields.io/npm/dt/@bts-soft/core?style=flat-square&color=CB3837&logo=npm&label=total%20downloads" alt="npm total downloads" /></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/badge/Node.js-%3E%3D20.17.0-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" /></a>
   <a href="https://nestjs.com"><img src="https://img.shields.io/badge/NestJS-%3E%3D11.0.0%20%7C%2012-E0234E?style=flat-square&logo=nestjs&logoColor=white" alt="NestJS" /></a>
   <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /></a>
   <a href="https://github.com/Omar-Sa6ry/bts-soft/stargazers"><img src="https://img.shields.io/github/stars/Omar-Sa6ry/bts-soft?style=flat-square&color=yellow&logo=github" alt="GitHub Stars" /></a>
+  <a href="https://github.com/Omar-Sa6ry/bts-soft/issues"><img src="https://img.shields.io/github/issues/Omar-Sa6ry/bts-soft?style=flat-square&color=1F6FEB&logo=github" alt="GitHub Issues" /></a>
+  <a href="https://github.com/Omar-Sa6ry/bts-soft/commits/main"><img src="https://img.shields.io/github/last-commit/Omar-Sa6ry/bts-soft?style=flat-square&color=2EA44F&logo=github" alt="Last Commit" /></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="License: MIT" /></a>
 </p>
 
@@ -49,13 +56,13 @@
 
 ## Overview
 
-**`@bts-soft/core`** (`v3.4.9`) is the recommended single-install entry point for the **BTS Software (`bts-soft`)** NestJS infrastructure ecosystem. Instead of manually installing, updating, and reconciling version compatibility across four separate backend infrastructure libraries, you install **`@bts-soft/core`** once and import every public module, decorator, interceptor, filter, service, enum, and type from a single unified barrel (`packages/core/src/index.ts`).
+**`@bts-soft/core`** (`v3.5.3`) is the recommended single-install entry point for the **BTS Software (`bts-soft`)** NestJS infrastructure ecosystem. Instead of manually installing, updating, and reconciling version compatibility across four separate backend infrastructure libraries, you install **`@bts-soft/core`** once and import every public module, decorator, interceptor, filter, service, enum, and type from a single unified barrel (`packages/core/src/index.ts`).
 
 ### Bundled Packages & Exact Pinned Versions (`packages/core/package.json`)
 
 | # | Package | Pinned in `core` | Latest in Monorepo | npm | Source / Docs | Core Capability |
 | :---: | :--- | :---: | :---: | :--- | :--- | :--- |
-| 1 | **`@bts-soft/notifications`** | `2.2.1` | `2.2.1` | [npm](https://www.npmjs.com/package/@bts-soft/notifications) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/notifications) | 13-channel BullMQ notification engine with circuit breakers, DLQ, DLR, outbox relay, deduplication, SSRF protection, and Handlebars/i18n templates. |
+| 1 | **`@bts-soft/notifications`** | `2.2.4` | `2.2.4` | [npm](https://www.npmjs.com/package/@bts-soft/notifications) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/notifications/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/notifications) | 13-channel BullMQ notification engine with circuit breakers, DLQ, DLR, outbox relay, deduplication, SSRF protection, and Handlebars/i18n templates. |
 | 2 | **`@bts-soft/validation`** | `1.3.5` | `1.3.5` | [npm](https://www.npmjs.com/package/@bts-soft/validation) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/validation/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/validation) | 15 composite REST/GraphQL DTO decorators, `LowerWords`/`CapitalizeWords`, internal `SQL_INJECTION_REGEX`, `NestValidationPipe` patch (`isPatched`), and a 5-algorithm rate limiter. |
 | 3 | **`@bts-soft/common`** | `1.6.6` | `1.6.6` | [npm](https://www.npmjs.com/package/@bts-soft/common) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/common/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/common) | ORM-agnostic bases, isolated ORM sub-paths, response/logging/SQLi interceptors, exception filters, resilience (`@Idempotent`, `@DistributedLock`), and `IdGenerator`. |
 | 4 | **`@bts-soft/cache`** | `1.2.5` | `1.2.5` | [npm](https://www.npmjs.com/package/@bts-soft/cache) | [README](https://github.com/Omar-Sa6ry/bts-soft/blob/main/packages/cache/README.md) · [Source](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/cache) | `RedisService` facade wrapping 15 specialized Redis services, dual-gen `@nestjs/cache-manager`/Keyv config, `RedisHealth`, and observability hooks. |
@@ -77,7 +84,7 @@
    - [Package Dependency Graph](#package-dependency-graph)
    - [HTTP & GraphQL Request Pipeline](#http--graphql-request-pipeline)
    - [Notification Delivery & Resilience Pipeline](#notification-delivery--resilience-pipeline)
-4. [Package 1: `@bts-soft/notifications` (`v2.2.1`)](#package-1-bts-softnotifications-v221)
+4. [Package 1: `@bts-soft/notifications` (`v2.2.4`)](#package-1-bts-softnotifications-v224)
    - [All 13 Channels & Providers](#all-13-channels--providers)
    - [Core Enums & Message Contract](#core-enums--message-contract)
    - [Reliability, Security, Templates & Observability](#reliability-security-templates--observability)
@@ -199,8 +206,8 @@ import {
 
 ```text
 Your NestJS Application (or @bts-soft/nest-starter)
-  ├── @bts-soft/core (v3.4.9) — Unified Meta-Package
-  │     ├── @bts-soft/notifications (v2.2.1) ──► @bts-soft/cache
+  ├── @bts-soft/core (v3.5.3) — Unified Meta-Package
+  │     ├── @bts-soft/notifications (v2.2.4) ──► @bts-soft/cache
   │     ├── @bts-soft/validation    (v1.3.5) ─ ─► @bts-soft/cache (optional RedisStore)
   │     ├── @bts-soft/common        (v1.6.6) ─ ─► @bts-soft/cache (optional ResilienceModule)
   │     └── @bts-soft/cache         (v1.2.5)
@@ -269,7 +276,7 @@ NotificationProcessor / 13 Channel Processors
 
 ---
 
-## Package 1: `@bts-soft/notifications` (`v2.2.1`)
+## Package 1: `@bts-soft/notifications` (`v2.2.4`)
 
 [![npm](https://img.shields.io/npm/v/@bts-soft/notifications?style=flat-square&color=CB3837&logo=npm)](https://www.npmjs.com/package/@bts-soft/notifications)
 [![Source](https://img.shields.io/badge/Source-packages%2Fnotifications-181717?style=flat-square&logo=github)](https://github.com/Omar-Sa6ry/bts-soft/tree/main/packages/notifications)
